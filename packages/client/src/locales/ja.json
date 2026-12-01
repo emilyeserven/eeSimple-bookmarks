@@ -3553,6 +3553,7 @@
   "{{combLabel}} of: ({{inner}})": "{{combLabel}} of: ({{inner}})",
   "{{completed}} completed, {{unfinished}} unfinished": "{{completed}} completed, {{unfinished}} unfinished",
   "{{count}} ancestor(s) resolved and plotted alongside this location.": "{{count}} ancestor(s) resolved and plotted alongside this location.",
+  "{{count}} ancestor(s) resolved; {{hidden}} hidden by the current level filter (turn their level on in the Levels panel to draw them).": "{{count}} ancestor(s) resolved; {{hidden}} hidden by the current level filter (turn their level on in the Levels panel to draw them).",
   "{{count}} association(s) use this level. Reassign them to another level, or delete anyway to remove them.": "{{count}} association(s) use this level. Reassign them to another level, or delete anyway to remove them.",
   "{{count}} association(s) use this source. Reassign them to another source, or delete to clear the source from them (the languages themselves are kept).": "{{count}} association(s) use this source. Reassign them to another source, or delete to clear the source from them (the languages themselves are kept).",
   "{{count}} author(s)": "{{count}} author(s)",

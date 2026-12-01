@@ -47,6 +47,10 @@ jobs:
       - uses: ./.github/actions/setup-pnpm
       - name: Build types
         run: pnpm --filter=@eesimple/types build
+      # Client tests import extension sources, whose tsconfig extends the WXT-generated
+      # `.wxt/tsconfig.json`; generate it first or Vite's transform fails to load it.
+      - name: Prepare browser extension types
+        run: pnpm --filter=@eesimple/extension exec wxt prepare
       - name: Test client
         run: pnpm --filter=@eesimple/client run test
       - name: Test browser extension

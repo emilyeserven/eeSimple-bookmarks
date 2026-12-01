@@ -55,7 +55,9 @@ if (mockedFiles.length + nodeFastFiles.length + domFastFiles.length !== allTestF
 // build and the Dockerfile). Served from its build output in dev and copied into `dist/` on build, so
 // the generated zip never lives in this package's source tree.
 const EXTENSION_ZIP_URL = "/extension/eesimple-extension.zip";
-const extensionZipSource = fileURLToPath(new URL("../extension/.output/eesimple-extension.zip", import.meta.url));
+// Joined rather than written as `new URL("../extension/…", import.meta.url)`: fallow reads that form as
+// a module import, and the zip doesn't exist until the extension is built, so the audit flagged it.
+const extensionZipSource = join(dirname(fileURLToPath(import.meta.url)), "../extension/.output/eesimple-extension.zip");
 
 function extensionZip(): Plugin {
   let outDir = "dist";
