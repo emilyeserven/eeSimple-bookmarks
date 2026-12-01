@@ -7,9 +7,12 @@ function CountNote({
   dotColor,
   singular,
   plural,
+  names,
 }: {
   count: number;
   dotColor?: string;
+  /** Optional names of the counted locations, listed after the sentence so the note says *which*. */
+  names?: string[];
   /** Sentence tail after the count when count === 1 (e.g. " location has no place type."). */
   singular: string;
   /** Sentence tail after the count otherwise. */
@@ -31,19 +34,24 @@ function CountNote({
         : null}
       {count}
       {count === 1 ? singular : plural}
+      {names && names.length > 0 ? ` (${names.join(", ")})` : null}
     </p>
   );
 }
 
-/** The muted counts under a location map: omitted / level-hidden / unstyled locations. */
+/**
+ * The muted counts under a location map: omitted / level-hidden / unstyled locations. Level-hidden
+ * locations are named, since on a location page they're usually its own ancestors (e.g. the country
+ * and island above a prefecture in "below" mode) and a bare count reads like something went missing.
+ */
 export function LocationMapFootnotes({
   omitted,
-  hiddenByLevel,
+  hiddenByLevelNames,
   noPlaceTypeCount,
   noLevelCount,
 }: {
   omitted: number;
-  hiddenByLevel: number;
+  hiddenByLevelNames: string[];
   noPlaceTypeCount: number;
   noLevelCount: number;
 }) {
@@ -58,7 +66,8 @@ export function LocationMapFootnotes({
         plural={t(" locations have no coordinates and aren’t shown.")}
       />
       <CountNote
-        count={hiddenByLevel}
+        count={hiddenByLevelNames.length}
+        names={hiddenByLevelNames}
         singular={t(" location is hidden by the current level filter.")}
         plural={t(" locations are hidden by the current level filter.")}
       />

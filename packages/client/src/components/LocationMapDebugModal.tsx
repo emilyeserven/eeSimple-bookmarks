@@ -1,4 +1,4 @@
-import type { MapAncestryDebug, MapDebugInfo } from "../lib/locationMapDebug";
+import type { MapAncestryDebug, MapDebugInfo, MapNodeDebug } from "../lib/locationMapDebug";
 
 import { useState } from "react";
 
@@ -92,7 +92,14 @@ export function LocationMapDebugModal({
           />
         </dl>
 
-        {ancestry ? <AncestryDiagnostic ancestry={ancestry} /> : null}
+        {ancestry
+          ? (
+            <AncestryDiagnostic
+              ancestry={ancestry}
+              nodes={debug.nodes}
+            />
+          )
+          : null}
 
         <pre
           className="
@@ -119,7 +126,7 @@ export function LocationMapDebugModal({
  * of this whole diagnostic. Ordered by the checks a missing chain trips: tree still loading, root
  * location (no ancestors exist), path failed to resolve, else the chain is present.
  */
-function ancestryVerdict(ancestry: MapAncestryDebug): string {
+function ancestryVerdict(ancestry: MapAncestryDebug, nodes: MapNodeDebug[]): string {
   if (!ancestry.treeLoaded) return i18n.t("The full location tree is still loading — ancestors can't resolve yet.");
   if (ancestry.parentId === null) {
     return i18n.t("This is a root location — it has no parent, so its ancestor chain was never built (a geocoding/data gap, not a display issue).");
@@ -130,6 +137,16 @@ function ancestryVerdict(ancestry: MapAncestryDebug): string {
   if (ancestry.ancestors.length === 0) {
     return i18n.t("A parent id is set but no ancestors resolved from the tree — the parent may be missing from the tree.");
   }
+  // Resolved ancestors are always in the tree, but the level filter can still hide them (e.g. the
+  // country above a prefecture when the Show mode is "below") — say so instead of claiming "plotted".
+  const ancestorIds = new Set(ancestry.ancestors.map(a => a.id));
+  const hidden = nodes.filter(node => ancestorIds.has(node.id) && node.hiddenReason === "hidden-by-level").length;
+  if (hidden > 0) {
+    return i18n.t("{{count}} ancestor(s) resolved; {{hidden}} hidden by the current level filter (turn their level on in the Levels panel to draw them).", {
+      count: ancestry.ancestors.length,
+      hidden,
+    });
+  }
   return i18n.t("{{count}} ancestor(s) resolved and plotted alongside this location.", {
     count: ancestry.ancestors.length,
   });
@@ -137,9 +154,10 @@ function ancestryVerdict(ancestry: MapAncestryDebug): string {
 
 /** The ancestor-chain diagnostic block shown above the raw JSON on location detail maps. */
 function AncestryDiagnostic({
-  ancestry,
+  ancestry, nodes,
 }: {
   ancestry: MapAncestryDebug;
+  nodes: MapNodeDebug[];
 }) {
   const {
     t,
@@ -147,7 +165,7 @@ function AncestryDiagnostic({
   return (
     <div className="space-y-2 rounded-md border bg-muted/30 p-3 text-xs">
       <p className="font-medium">{t("Ancestor chain")}</p>
-      <p className="text-muted-foreground">{ancestryVerdict(ancestry)}</p>
+      <p className="text-muted-foreground">{ancestryVerdict(ancestry, nodes)}</p>
       <dl
         className="
           grid grid-cols-2 gap-x-4 gap-y-1

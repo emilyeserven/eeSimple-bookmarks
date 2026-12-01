@@ -481,7 +481,8 @@ export function LocationMap({
   const items = toRenderItems(mapped, displayConfig, iconConfig, colorConfig, minAreaKm2);
   const areaNodes = items.filter(item => item.kind === "area" && item.node.boundary).map(item => item.node);
   const omitted = countNodes(tree) - mapped.length;
-  const hiddenByLevel = mapped.length - items.length;
+  const renderedIds = new Set(items.map(item => item.node.id));
+  const hiddenByLevelNames = mapped.filter(node => !renderedIds.has(node.id)).map(node => node.name);
   const noPlaceTypeCount = items.filter(item => item.colorReason === "no-place-type").length;
   const noLevelCount = items.filter(item => item.colorReason === "no-level").length;
 
@@ -551,7 +552,7 @@ export function LocationMap({
       </div>
       <LocationMapFootnotes
         omitted={omitted}
-        hiddenByLevel={hiddenByLevel}
+        hiddenByLevelNames={hiddenByLevelNames}
         noPlaceTypeCount={noPlaceTypeCount}
         noLevelCount={noLevelCount}
       />
