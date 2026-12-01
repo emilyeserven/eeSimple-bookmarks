@@ -80,6 +80,7 @@ export function buildLocationTreeListingConfig(opts: {
     deletableIds: tree => flattenTree(tree).map(f => f.node.id),
     useBulkDelete: useBulkDeleteLocations,
     noun: [i18n.t("location"), i18n.t("locations")],
+    deleteNote: i18n.t("Sub-locations are kept and move up to the deleted location's parent."),
     loadingLabel: i18n.t("Loading locations…"),
     entityPlural: i18n.t("locations"),
     emptyMessage: (
