@@ -46,11 +46,11 @@ interface TreeMultiComboboxProps {
   /**
    * Optional action pinned to the bottom of the dropdown (e.g. "Create tag…"). Rendered outside
    * the filtered list so it stays visible regardless of the search query; selecting it closes the
-   * popover and runs `onSelect`.
+   * popover and runs `onSelect` with the text typed into the search box.
    */
   "createOption"?: {
     label: string;
-    onSelect: () => void;
+    onSelect: (searchTerm: string) => void;
   };
   /**
    * Per-item "match child items" cascade toggle (used by the hierarchical condition editors). When

@@ -18,6 +18,8 @@ import { Label } from "@/components/ui/label";
 interface LocationLookupBoxProps {
   /** Called with a chosen candidate so the caller can prefill its fields. */
   onSelect: (candidate: LocationLookupCandidate) => void;
+  /** Starting text for the search box (read once on mount), e.g. what the user typed into a picker. */
+  initialQuery?: string;
 }
 
 /**
@@ -26,12 +28,12 @@ interface LocationLookupBoxProps {
  * name / coordinates / map URL / country / place type.
  */
 export function LocationLookupBox({
-  onSelect,
+  onSelect, initialQuery = "",
 }: LocationLookupBoxProps) {
   const {
     t,
   } = useTranslation();
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const lookup = useLocationLookup();
   const results = lookup.data?.results ?? [];
   const searchDisabled = lookup.isPending || query.trim().length === 0;
