@@ -48,8 +48,8 @@
  * - **uiStore / per-device** — map collapse state (`collapsedLocationMapKeys`), the desktop Levels-panel
  *   collapse state (`collapsedLocationMapOverlayKeys`, keyed by the same `mapKey`), and
  *   `hideLocationMapAdminBorders` (the "Hide map borders" checkbox).
- * - **Session / local** — `overrideIds` (the per-map visibility checkboxes) and the anchor-less
- *   `fallbackMode`. These reset on scope/mode change and never persist.
+ * - **Session / local** — `overrideIds` (the per-map visibility checkboxes), the per-level place-type
+ *   filter's hidden keys ({@link PlaceTypeFilterControls}), and the anchor-less `fallbackMode`. These reset on scope/mode change and never persist.
  *
  * So on one row the **visibility checkbox** is a throwaway per-map override while the **pin/area
  * toggle** next to it is a global server write. That asymmetry is intentional; don't unify them.
@@ -61,7 +61,7 @@
  *   **drops** hierarchy, because a placeType filter crosses branches (a matching node can sit anywhere).
  * Several corrective PRs conflated these; they are different operations for different jobs.
  */
-import type { LocationMapLevelMode, LocationNode, PlaceTypeLevelGroup } from "@eesimple/types";
+import type { LocationMapLevelMode, LocationNode, PlaceTypeDisplayConfig, PlaceTypeLevelGroup } from "@eesimple/types";
 
 import { DEFAULT_LOCATION_MAP_LEVEL_MODE, placeTypeKey } from "@eesimple/types";
 
@@ -221,6 +221,26 @@ export interface LevelsControls {
    */
   hideAdminBorders: boolean;
   onHideAdminBordersChange: (hide: boolean) => void;
+  /**
+   * Per-map place-type filter inside each level: the plotted place-type keys each group owns (see
+   * {@link computeGroupPlaceTypeKeys}), the keys hidden on this map, and a toggle. Session-only like
+   * the level checkboxes. Omitted ⇒ the overlays show no per-type list.
+   */
+  placeTypes?: PlaceTypeFilterControls;
+}
+
+/**
+ * The per-map place-type filter shown under each level row in the Levels overlays: lets the user show,
+ * say, only temples within the "Place" level instead of toggling the whole level. Visibility is a
+ * temporary per-map override (session tier, like `overrideIds`); it never writes the group config.
+ */
+export interface PlaceTypeFilterControls {
+  /** Group id → the normalized place-type keys of that group currently plotted on this map. */
+  byGroup: Map<string, string[]>;
+  /** Normalized place-type keys hidden on this map. */
+  hidden: Set<string>;
+  /** Show/hide one place type on this map only. */
+  onToggle: (key: string, visible: boolean) => void;
 }
 
 /**
@@ -390,4 +410,60 @@ export function placeTypeChoices(
       label: placeTypeLabel(placeTypeKey(value)),
     }))
     .sort((a, b) => a.label.localeCompare(b.label));
+}
+
+/**
+ * The plotted place types each level group owns, for the overlays' per-type filter: group id → the
+ * normalized keys present in `locations` that resolve to that group (lowest `sortOrder` wins when a key
+ * sits in several groups, matching {@link expandLevelGroupsToDisplayConfig}), label-sorted. Groups with
+ * nothing plotted are omitted. Pure — unit-tested.
+ */
+export function computeGroupPlaceTypeKeys(
+  groups: PlaceTypeLevelGroup[],
+  locations: { placeType: string | null }[],
+): Map<string, string[]> {
+  const ownerByKey = new Map<string, PlaceTypeLevelGroup>();
+  for (const group of groups) {
+    for (const placeType of group.placeTypes) {
+      const key = placeTypeKey(placeType);
+      if (key === "") continue;
+      const owner = ownerByKey.get(key);
+      if (!owner || group.sortOrder < owner.sortOrder) ownerByKey.set(key, group);
+    }
+  }
+  const byGroup = new Map<string, string[]>();
+  for (const key of discoverPlaceTypeKeys(locations)) {
+    const owner = ownerByKey.get(key);
+    if (!owner) continue;
+    byGroup.set(owner.id, [...(byGroup.get(owner.id) ?? []), key]);
+  }
+  for (const keys of byGroup.values()) {
+    keys.sort((a, b) => placeTypeLabel(a).localeCompare(placeTypeLabel(b)));
+  }
+  return byGroup;
+}
+
+/**
+ * Hide individual place types in a derived {@link PlaceTypeDisplayConfig} (the per-map place-type
+ * filter): every key in `hidden` gets `visible: false`, so the renderer drops it. A hidden key with no
+ * config entry gets a minimal hidden one. Returns `config` unchanged when nothing is hidden. Pure.
+ */
+export function applyHiddenPlaceTypes(
+  config: PlaceTypeDisplayConfig,
+  hidden: Set<string>,
+): PlaceTypeDisplayConfig {
+  if (hidden.size === 0) return config;
+  const next: PlaceTypeDisplayConfig = {
+    ...config,
+  };
+  for (const key of hidden) {
+    next[key] = {
+      ...(config[key] ?? {
+        displayMode: "area",
+        sortOrder: 0,
+      }),
+      visible: false,
+    };
+  }
+  return next;
 }

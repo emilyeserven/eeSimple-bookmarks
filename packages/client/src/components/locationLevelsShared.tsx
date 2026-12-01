@@ -1,12 +1,20 @@
-import type { AncestorChildrenScopeControls, LevelsControls, MapFilterControls } from "../lib/locationLevels";
+import type {
+  AncestorChildrenScopeControls,
+  LevelsControls,
+  MapFilterControls,
+  PlaceTypeFilterControls,
+} from "../lib/locationLevels";
 import type { PlaceTypeLevelGroup } from "@eesimple/types";
 
+import { useState } from "react";
+
 import { DEFAULT_LOCATION_MAP_COLOR, normalizeHexColor } from "@eesimple/types";
-import { MapPin, Square } from "lucide-react";
+import { ChevronRight, MapPin, Square } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { LocationLevelModeToggle } from "./LocationLevelModeToggle";
 import { LocationMapFilterSection } from "./LocationMapFilterSection";
+import { placeTypeLabel } from "../lib/locationLevels";
 
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -47,6 +55,90 @@ export function LevelGroupGlyph({
         aria-hidden="true"
       />
     );
+}
+
+/**
+ * The per-level place-type filter under a level row: a collapsed "Place types (shown/total)" disclosure
+ * that expands to one checkbox per place type of that level currently plotted on the map, so a level
+ * like "Place" can show only its temples. Rendered only when the level has two or more plotted place
+ * types (one type is already covered by the level checkbox); disabled while the level itself is
+ * hidden. Per-map and session-only, like the level checkboxes. `compact` matches the desktop panel.
+ */
+export function LevelPlaceTypeFilter({
+  groupId,
+  groupName,
+  placeTypes,
+  levelVisible,
+  compact = false,
+}: {
+  groupId: string;
+  groupName: string;
+  placeTypes: PlaceTypeFilterControls | undefined;
+  levelVisible: boolean;
+  compact?: boolean;
+}) {
+  const {
+    t,
+  } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const keys = placeTypes?.byGroup.get(groupId) ?? [];
+  if (!placeTypes || keys.length < 2) return null;
+  const shown = keys.filter(key => !placeTypes.hidden.has(key)).length;
+  const idPrefix = compact ? "map-pt" : "levels-pt";
+  const textClass = compact ? "text-xs" : "text-sm";
+
+  return (
+    <div className={compact ? "pl-5" : "pl-6"}>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-label={t("{{name}} place types", {
+          name: groupName,
+        })}
+        onClick={() => setOpen(prev => !prev)}
+        className="
+          flex items-center gap-0.5 text-xs text-muted-foreground
+          hover:text-foreground
+        "
+      >
+        <ChevronRight
+          className={cn("size-3 shrink-0 transition-transform", open && `
+            rotate-90
+          `)}
+          aria-hidden="true"
+        />
+        {t("Place types ({{shown}}/{{total}})", {
+          shown,
+          total: keys.length,
+        })}
+      </button>
+      {open
+        ? (
+          <ul className="mt-1 space-y-1 pl-3.5">
+            {keys.map(key => (
+              <li
+                key={key}
+                className="flex items-center gap-2"
+              >
+                <Checkbox
+                  id={`${idPrefix}-${groupId}-${key}`}
+                  checked={levelVisible && !placeTypes.hidden.has(key)}
+                  disabled={!levelVisible}
+                  onCheckedChange={checked => placeTypes.onToggle(key, checked === true)}
+                />
+                <Label
+                  htmlFor={`${idPrefix}-${groupId}-${key}`}
+                  className={cn("cursor-pointer font-normal", textClass)}
+                >
+                  {placeTypeLabel(key)}
+                </Label>
+              </li>
+            ))}
+          </ul>
+        )
+        : null}
+    </div>
+  );
 }
 
 /**
