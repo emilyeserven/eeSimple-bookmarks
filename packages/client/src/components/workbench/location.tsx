@@ -381,6 +381,12 @@ export const locationWorkbench: EntityWorkbench<LocationNode> = {
       }),
     };
   },
+  deleteNote: location =>
+    location.children.length === 0
+      ? null
+      : location.parentId
+        ? i18n.t("Its sub-locations will move up to its parent location.")
+        : i18n.t("Its sub-locations will become top-level locations."),
   notFound: i18n.t("Location not found."),
   navAriaLabel: i18n.t("Location sections"),
   listingPath: "/taxonomies/locations",

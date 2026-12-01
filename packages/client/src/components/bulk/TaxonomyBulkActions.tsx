@@ -23,6 +23,8 @@ interface TaxonomyBulkActionsProps {
   bulkDelete: UseMutationResult<BulkDeleteResult[], Error, string[]>;
   /** Singular/plural noun for the confirm copy, e.g. ["category", "categories"]. */
   noun: [string, string];
+  /** Optional extra sentence appended to the confirm description (e.g. what happens to children). */
+  deleteNote?: string;
   /** Called after a successful delete so the caller can clear its selection. */
   onDone: () => void;
 }
@@ -32,6 +34,7 @@ export function TaxonomyBulkActions({
   ids,
   bulkDelete,
   noun,
+  deleteNote,
   onDone,
 }: TaxonomyBulkActionsProps) {
   const {
@@ -62,6 +65,7 @@ export function TaxonomyBulkActions({
           </DialogTitle>
           <DialogDescription>
             {t("Built-in items are skipped. This cannot be undone.")}
+            {deleteNote ? ` ${deleteNote}` : ""}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>

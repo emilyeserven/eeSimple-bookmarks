@@ -122,6 +122,11 @@ export interface EntityWorkbench<E extends { id: string }> {
    */
   renderDeleteAffordance?: (props: { entity: E;
     onDeleted: () => void; }) => ReactNode;
+  /**
+   * Optional extra sentence for the General edit tab's "Danger zone", appended after the "permanent"
+   * warning — e.g. Locations explain that sub-locations move up a level. Return `null` for no note.
+   */
+  deleteNote?: (entity: E) => string | null;
   tabs: WorkbenchTab<E>[];
   /**
    * **Opt-in to the layout editor (#1106).** When set together with {@link fields} and

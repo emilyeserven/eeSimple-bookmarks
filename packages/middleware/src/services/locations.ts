@@ -596,30 +596,101 @@ export async function autofillLocationWikipediaLinks(id: string): Promise<Locati
   return toLocation(updated, undefined, tagMap.get(id) ?? []);
 }
 
-export async function deleteLocation(id: string): Promise<boolean> {
-  // Collect the whole subtree BEFORE the delete — the parentId cascade removes descendants too, and
-  // their polymorphic (no-FK-on-ownerId) assignment/name rows must be cleaned up along with the root's.
-  const allLocations = await db
-    .select({
-      id: locations.id,
-      parentId: locations.parentId,
-    })
-    .from(locations);
-  const subtreeIds = [...collectParentTreeSubtreeIds(allLocations, id)];
-  // FK cascade removes descendant locations, bookmark_locations and location_tags link rows.
-  const rows = await db.delete(locations).where(eq(locations.id, id)).returning({
-    id: locations.id,
-  });
-  if (rows.length > 0) {
-    // Genre/mood assignments key off (ownerType, ownerId) with no FK on ownerId, so clean them up here.
-    await deleteTaxonomyAssignmentsForOwner("location", subtreeIds);
-    await deleteEntityNamesForOwner("location", subtreeIds);
-    invalidateBookmarkCache();
+/** Thrown when deleting a location would move a child next to a sibling that already has its name. */
+export class LocationReparentNameClashError extends AppError {
+  constructor(names: string[]) {
+    super(
+      `Cannot delete this location: its parent already has a child named ${names.join(", ")}`,
+      "locationReparentNameClash",
+      409,
+      {
+        names: names.join(", "),
+      },
+    );
   }
-  return rows.length > 0;
 }
 
-/** Delete many locations, reporting per-item outcomes (a parent cascades to its descendants). */
+/**
+ * Names of `children` that would collide with one of `siblings` (the deleted location's siblings)
+ * once the children move up a level. `locations_parent_name_unique` is per parent, so a clash
+ * would otherwise surface as a raw unique-violation. Top-level moves (`parentId` NULL) never clash:
+ * Postgres treats NULLs as distinct in a unique index.
+ */
+export function findReparentNameClashes(
+  children: { name: string }[],
+  siblings: { name: string }[],
+): string[] {
+  const siblingNames = new Set(siblings.map(sibling => sibling.name));
+  return children.map(child => child.name).filter(name => siblingNames.has(name));
+}
+
+/**
+ * Delete one location. Its direct children are NOT deleted: they move up to the deleted location's
+ * parent (or become top-level when it was a root), keeping their own subtrees intact.
+ */
+export async function deleteLocation(id: string): Promise<boolean> {
+  const deleted = await db.transaction(async (tx) => {
+    const [target] = await tx
+      .select({
+        id: locations.id,
+        parentId: locations.parentId,
+      })
+      .from(locations)
+      .where(eq(locations.id, id));
+    if (!target) return false;
+
+    const children = await tx
+      .select({
+        id: locations.id,
+        name: locations.name,
+      })
+      .from(locations)
+      .where(eq(locations.parentId, id));
+
+    if (children.length > 0 && target.parentId !== null) {
+      const siblings = await tx
+        .select({
+          name: locations.name,
+        })
+        .from(locations)
+        .where(and(eq(locations.parentId, target.parentId), ne(locations.id, id)));
+      const clashes = findReparentNameClashes(children, siblings);
+      if (clashes.length > 0) throw new LocationReparentNameClashError(clashes);
+    }
+
+    if (children.length > 0) {
+      // Detach to top level first, then delete, then attach to the grandparent: a child sharing the
+      // deleted location's own name (Saga prefecture > Saga city) would otherwise clash with it.
+      const childIds = children.map(child => child.id);
+      await tx.update(locations).set({
+        parentId: null,
+      }).where(inArray(locations.id, childIds));
+      await tx.delete(locations).where(eq(locations.id, id));
+      if (target.parentId !== null) {
+        await tx
+          .update(locations)
+          .set({
+            parentId: target.parentId,
+          })
+          .where(inArray(locations.id, childIds));
+      }
+    }
+    else {
+      // FK cascade removes the bookmark_locations and location_tags link rows.
+      await tx.delete(locations).where(eq(locations.id, id));
+    }
+    return true;
+  });
+  if (deleted) {
+    // Genre/mood assignments and names key off (ownerType, ownerId) with no FK on ownerId.
+    await deleteTaxonomyAssignmentsForOwner("location", [id]);
+    await deleteEntityNamesForOwner("location", [id]);
+    invalidateBookmarkCache();
+  }
+  return deleted;
+}
+
+/** Delete many locations, reporting per-item outcomes (each one's children move up a level). */
 export function bulkDeleteLocations(ids: string[]): Promise<BulkDeleteResult[]> {
   return bulkDeleteEntities(ids, deleteLocation);
 }
