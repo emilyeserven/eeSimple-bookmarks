@@ -70,7 +70,8 @@ Four concepts; the doc block in `locationLevels.ts` is the authority.
 - **Three persistence tiers** (the subtle part): **server/global** = the group config itself (pin/area,
   color, `levelMode`, `defaultHiddenGroupIds`, `showOnMainMap`), written through `useLocationLevels` with a toast, on
   *every* map; **uiStore/per-device** = map collapse + `hideLocationMapAdminBorders`; **session/local** =
-  `overrideIds` + the anchor-less `fallbackMode`. **On one overlay row the visibility checkbox is a
+  `overrideIds` + the per-level place-type filter's hidden keys (`useMapPlaceTypeFilter`, applied to
+  `displayConfig` by `applyHiddenPlaceTypes`) + the anchor-less `fallbackMode`. **On one overlay row the visibility checkbox is a
   throwaway per-map override while the pin/area toggle beside it is a global server write — do not unify
   them.**
 

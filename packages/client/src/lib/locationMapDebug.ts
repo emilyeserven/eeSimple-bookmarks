@@ -47,6 +47,8 @@ export interface MapLayersDebug {
   onlyDirectRelatives: boolean | null;
   /** Every configured level group with its resolved per-map visibility state. */
   groups: MapLayerGroupDebug[];
+  /** Place-type keys hidden on this map by the per-level place-type filter (empty = none). */
+  hiddenPlaceTypes?: string[];
 }
 
 /** One level group's config plus this map's resolved checkbox state for it. */
@@ -79,6 +81,8 @@ export interface LayersDebugInput {
   disabledIds: Set<string>;
   /** Group ids with at least one plotted node (or descendant) on the current tree. */
   populatedIds: Set<string>;
+  /** Place-type keys hidden on this map by the per-level place-type filter. Absent = none. */
+  hiddenPlaceTypes?: Set<string>;
 }
 
 /**
@@ -104,6 +108,7 @@ export function buildLayersDebug(input: LayersDebugInput): MapLayersDebug {
       disabled: input.disabledIds.has(group.id),
       populated: input.populatedIds.has(group.id),
     })),
+    hiddenPlaceTypes: [...(input.hiddenPlaceTypes ?? [])].sort(),
   };
 }
 

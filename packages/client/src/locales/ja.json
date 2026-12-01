@@ -2353,6 +2353,7 @@
   "Place type not found.": "Place type not found.",
   "Place type sections": "Place type sections",
   "Place types": "Place types",
+  "Place types ({{shown}}/{{total}})": "Place types ({{shown}}/{{total}})",
   "Place types classify your locations (e.g. city, state, country). Click one to view the locations that use it on a map, or to rename it. Manage the full vocabulary — including merging and reassigning — in Settings → Locations → Place Types.": "Place types classify your locations (e.g. city, state, country). Click one to view the locations that use it on a map, or to rename it. Manage the full vocabulary — including merging and reassigning — in Settings → Locations → Place Types.",
   "Place types for {{name}}": "Place types for {{name}}",
   "Place your own custom properties on the Add Bookmark form. Unlike the other sections, Hidden here hides the property from every bookmark form — both creating and editing.": "Place your own custom properties on the Add Bookmark form. Unlike the other sections, Hidden here hides the property from every bookmark form — both creating and editing.",
