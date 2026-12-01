@@ -64,17 +64,11 @@ export function LocationListing({
     ...ancestor,
     children: [] as LocationNode[],
   }));
-  const mapTree = [
-    ...ancestors,
-    {
-      ...location,
-      children: [],
-    },
-    ...location.children.map(child => ({
-      ...child,
-      children: [] as LocationNode[],
-    })),
-  ];
+  // The location itself keeps its full subtree (`collectMapped` walks it recursively), so every
+  // descendant plots — not just direct children. Flattening to one level dropped grandchildren (e.g. a
+  // park under a city under a county), which also left their level group disabled as "unpopulated".
+  // Mirrors `LocationMapView`.
+  const mapTree = [...ancestors, location];
 
   // Diagnostic for the map's Debug modal: why this location's parent chain is (or isn't) plotted.
   // This page has no "only direct ancestors/children" control, so that flag is always false. Mirrors
