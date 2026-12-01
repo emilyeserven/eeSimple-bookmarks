@@ -70,11 +70,11 @@ interface ComboboxProps {
   /**
    * Optional action pinned to the bottom of the dropdown (e.g. "Create category…"). Rendered outside
    * the filtered list so it stays visible regardless of the search query; selecting it closes the
-   * popover and runs `onSelect`.
+   * popover and runs `onSelect` with the text typed into the search box.
    */
   "createOption"?: {
     label: string;
-    onSelect: () => void;
+    onSelect: (searchTerm: string) => void;
   };
 }
 
@@ -144,6 +144,8 @@ export function Combobox({
   const secondaryLanguage = useSecondaryDisplayLanguageValue();
   const fallbackLanguage = useFallbackDisplayLanguageValue();
   const [open, setOpen] = React.useState(false);
+  // Tracked (not just left to cmdk) so the create action can hand the typed text to its flow.
+  const [search, setSearch] = React.useState("");
   const allOptions = groups ? groups.flatMap(g => g.options) : (options ?? []);
   const selected = allOptions.find(option => option.value === value);
   const resolvedPlaceholder = placeholder ?? t("Select…");
@@ -153,7 +155,10 @@ export function Combobox({
   return (
     <Popover
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) setSearch("");
+        setOpen(nextOpen);
+      }}
     >
       <PopoverTrigger asChild>
         <Button
@@ -196,7 +201,11 @@ export function Combobox({
         align="start"
       >
         <Command>
-          <CommandInput placeholder={resolvedSearchPlaceholder} />
+          <CommandInput
+            placeholder={resolvedSearchPlaceholder}
+            value={search}
+            onValueChange={setSearch}
+          />
           <CommandList>
             <CommandEmpty>{resolvedEmptyText}</CommandEmpty>
             {groups
@@ -228,7 +237,8 @@ export function Combobox({
                   "
                   onClick={() => {
                     setOpen(false);
-                    createOption.onSelect();
+                    setSearch("");
+                    createOption.onSelect(search);
                   }}
                 >
                   <Plus className="size-4 shrink-0" />

@@ -93,7 +93,7 @@ export function LocationForm({
       onSubmit={handleSubmit}
     >
       <LocationLookupBox
-        initialQuery={initialQuery}
+        initialQuery={name.trim() ? name : initialQuery}
         onSelect={applyCandidate}
       />
 

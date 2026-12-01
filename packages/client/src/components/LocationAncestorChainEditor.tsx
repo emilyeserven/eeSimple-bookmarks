@@ -127,6 +127,20 @@ export function LocationAncestorChainEditor({
                 placeholder={t("Choose an existing location")}
                 searchPlaceholder={t("Search locations…")}
                 emptyText={t("No locations found.")}
+                createOption={{
+                  label: t("Create as a new location"),
+                  onSelect: (searchTerm) => {
+                    const typed = searchTerm.trim();
+                    updateRow(index, {
+                      existingId: null,
+                      ...(typed
+                        ? {
+                          name: typed,
+                        }
+                        : {}),
+                    });
+                  },
+                }}
               />
             </div>
             {isExisting
@@ -157,7 +171,10 @@ export function LocationAncestorChainEditor({
                       englishName: event.target.value.trim() === "" ? null : event.target.value,
                     })}
                   />
-                  <LocationLookupBox onSelect={candidate => applyCandidate(index, candidate)} />
+                  <LocationLookupBox
+                    initialQuery={row.name}
+                    onSelect={candidate => applyCandidate(index, candidate)}
+                  />
                 </>
               )}
           </div>

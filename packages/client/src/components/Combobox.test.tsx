@@ -72,6 +72,33 @@ describe("Combobox", () => {
     expect(onValueChange).toHaveBeenCalledWith("frontend");
   });
 
+  it("hands the typed search text to the create action", () => {
+    const onSelect = vi.fn();
+    render(
+      <Combobox
+        options={options}
+        onValueChange={vi.fn()}
+        aria-label="Topic"
+        createOption={{
+          label: "Create topic",
+          onSelect,
+        }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("combobox", {
+      name: "Topic",
+    }));
+    fireEvent.change(screen.getByPlaceholderText("Search…"), {
+      target: {
+        value: "Yamaguchi",
+      },
+    });
+    fireEvent.click(screen.getByText("Create topic"));
+
+    expect(onSelect).toHaveBeenCalledWith("Yamaguchi");
+  });
+
   it("renders an option's icon in the list and the trigger", () => {
     const iconOptions: ComboboxOption[] = [
       {

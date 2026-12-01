@@ -130,6 +130,9 @@ given entity don't need their own inline-create — reuse the shared wrapper whe
 - **Inbox pre-fill box** — category, media type, group (`InboxPreFillBox`); author stays manual
   via the remaining `AddAuthorModal` in `InboxPreFillModals`
 - **Channel websites field** — website (`ChannelWebsitesField`)
+- **Location ancestor rows** — the "Use an existing location" combobox in
+  `LocationAncestorChainEditor` has a hand-wired "Create as a new location" option that switches
+  the row to a new ancestor named after the typed search (no modal: the row is the create form)
 - **Website channels field** — YouTube channel (`WebsiteYouTubeChannelsField`)
 
 ---

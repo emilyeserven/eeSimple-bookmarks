@@ -18,7 +18,11 @@ import { Label } from "@/components/ui/label";
 interface LocationLookupBoxProps {
   /** Called with a chosen candidate so the caller can prefill its fields. */
   onSelect: (candidate: LocationLookupCandidate) => void;
-  /** Starting text for the search box (read once on mount), e.g. what the user typed into a picker. */
+  /**
+   * Text the search box shows until the user types into it, e.g. what they typed into a picker or
+   * the ancestor's name field. It is followed live, so editing that name updates the box; once the
+   * user edits the box itself, their own text wins.
+   */
   initialQuery?: string;
 }
 
@@ -33,7 +37,8 @@ export function LocationLookupBox({
   const {
     t,
   } = useTranslation();
-  const [query, setQuery] = useState(initialQuery);
+  const [ownQuery, setQuery] = useState<string | null>(null);
+  const query = ownQuery ?? initialQuery;
   const lookup = useLocationLookup();
   const results = lookup.data?.results ?? [];
   const searchDisabled = lookup.isPending || query.trim().length === 0;
