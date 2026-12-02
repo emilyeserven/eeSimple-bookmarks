@@ -36,11 +36,12 @@ interface MultiComboboxShellProps {
   /**
    * Optional action pinned to the bottom of the dropdown (e.g. "Create category…"). Rendered
    * outside the filtered list so it stays visible regardless of the search query; selecting it
-   * closes the popover and runs `onSelect`.
+   * closes the popover and runs `onSelect` with the current search text (empty when the search
+   * input is uncontrolled), so the create flow can prefill from what the user already typed.
    */
   "createOption"?: {
     label: string;
-    onSelect: () => void;
+    onSelect: (searchTerm: string) => void;
   };
   /** `CommandList` contents — the flat or tree item rendering owned by the caller. */
   "children": React.ReactNode;
@@ -157,7 +158,7 @@ export function MultiComboboxShell({
                   "
                   onClick={() => {
                     onOpenChange(false);
-                    createOption.onSelect();
+                    createOption.onSelect(searchValue ?? "");
                   }}
                 >
                   <Plus className="size-4 shrink-0" />

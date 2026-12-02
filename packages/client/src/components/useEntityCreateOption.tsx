@@ -50,6 +50,8 @@ interface CreateModalProps<T> {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreated?: (created: T) => void;
+  /** The text the user had typed into the picker's search box when they chose "Create …". */
+  initialQuery?: string;
 }
 
 /**
@@ -136,10 +138,11 @@ export function useEntityCreateOption<K extends CreatableEntityKind>(
   onCreated: (created: CreatedByEntity[K]) => void,
 ): {
   createOption: { label: string;
-    onSelect: () => void; };
+    onSelect: (searchTerm?: string) => void; };
   modal: ReactNode;
 } {
   const [open, setOpen] = useState(false);
+  const [initialQuery, setInitialQuery] = useState("");
   const {
     t,
   } = useTranslation();
@@ -149,13 +152,17 @@ export function useEntityCreateOption<K extends CreatableEntityKind>(
   return {
     createOption: {
       label: t(createLabel),
-      onSelect: () => setOpen(true),
+      onSelect: (searchTerm) => {
+        setInitialQuery(searchTerm?.trim() ?? "");
+        setOpen(true);
+      },
     },
     modal: (
       <Modal
         open={open}
         onOpenChange={setOpen}
         onCreated={onCreated}
+        initialQuery={initialQuery}
       />
     ),
   };

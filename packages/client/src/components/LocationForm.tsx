@@ -25,6 +25,8 @@ import { Label } from "@/components/ui/label";
 interface LocationFormProps {
   /** Called with the created leaf location so the opener can navigate to it. */
   onCreated?: (location: Location) => void;
+  /** Prefills the "Look up location" search box. */
+  initialQuery?: string;
 }
 
 /**
@@ -40,7 +42,7 @@ interface LocationFormProps {
  * `useEntityCreateOption` → `AddLocationModal`).
  */
 export function LocationForm({
-  onCreated,
+  onCreated, initialQuery,
 }: LocationFormProps) {
   const {
     t,
@@ -90,7 +92,10 @@ export function LocationForm({
       className="space-y-4"
       onSubmit={handleSubmit}
     >
-      <LocationLookupBox onSelect={applyCandidate} />
+      <LocationLookupBox
+        initialQuery={name.trim() ? name : initialQuery}
+        onSelect={applyCandidate}
+      />
 
       <div className="space-y-1">
         <Label htmlFor="location-name">{t("Name")}</Label>

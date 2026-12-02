@@ -17,3 +17,6 @@ overrides:
   # @emilyeserven/eslint-config pins concurrently@9, which pulls a vulnerable shell-quote
   # (GHSA critical/high, fixed in 1.11.0).
   shell-quote: ">=1.11.0"
+  # @fastify/http-proxy resolves ws 8.22.x, which allows memory exhaustion via unbounded
+  # automatic pong responses (GHSA-37g9-w4hg-h9qr, high, fixed in 8.23.0).
+  ws: ">=8.23.0"
