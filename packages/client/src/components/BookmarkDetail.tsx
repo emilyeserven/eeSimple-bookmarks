@@ -9,6 +9,7 @@ import { BookmarkDetailBody } from "./BookmarkDetailBody";
 import { BookmarkDetailMedia } from "./BookmarkDetailMedia";
 import { BookmarkDetailTabbed } from "./BookmarkDetailTabbed";
 import { DetailHeaderActions } from "./DetailHeaderActions";
+import { EntityIdLine } from "./EntityIdLine";
 import { LocalizedNameLabel } from "./LocalizedNameLabel";
 import { useBookmarkDetailLayout } from "../hooks/useAppSettings";
 import { useConnectors } from "../hooks/useConnectors";
@@ -165,7 +166,7 @@ export function BookmarkDetail({
       {isSingle
         ? <BookmarkDetailBody bookmark={bookmark} />
         : <BookmarkDetailTabbed bookmark={bookmark} />}
-
+      <EntityIdLine id={bookmark.id} />
     </div>
   );
 }

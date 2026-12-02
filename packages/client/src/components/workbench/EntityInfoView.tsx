@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 
 import { WorkbenchRouteTab } from "./WorkbenchRouteTab";
+import { EntityIdLine } from "../EntityIdLine";
 import { navLinkClass } from "../TabbedShell";
 
 import { useLayoutDrivenWorkbench, useResolvedWorkbenchLayout } from "@/hooks/useEntityLayout";
@@ -61,12 +62,16 @@ export function EntityInfoView<E extends { id: string }>({
     )
     : null;
 
+  // Debug aid: the entity's database ID, shown once it has loaded.
+  const idLine = entity ? <EntityIdLine id={entity.id} /> : null;
+
   // A single-tab (or tab-less) surface drops the rail — no point in a one-item nav.
   if (tabs.length <= 1) {
     return (
       <section className="space-y-6">
         {header}
         <div className="min-w-0">{body}</div>
+        {idLine}
       </section>
     );
   }
@@ -110,6 +115,7 @@ export function EntityInfoView<E extends { id: string }>({
         </nav>
         <div className="min-w-0 flex-1">{body}</div>
       </div>
+      {idLine}
     </section>
   );
 }
