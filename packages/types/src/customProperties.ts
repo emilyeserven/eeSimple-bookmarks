@@ -386,3 +386,58 @@ export interface BookmarkTextValue {
   propertyId: string;
   value: string;
 }
+
+/**
+ * Body of `PATCH /api/bookmarks/:id/sections/:sectionId` — flip one section entry's flags without
+ * resending the whole sections list. `completed` follows {@link setSectionCompleted} (a tier-1 entry
+ * cascades to its children); `isFavorite` follows {@link setSectionFavorite} (never cascades).
+ */
+export interface UpdateBookmarkSectionInput {
+  completed?: boolean;
+  isFavorite?: boolean;
+}
+
+/**
+ * Body of `PUT /api/bookmarks/:id/progress/:propertyId` — set one itemInItems value. `total` may be
+ * omitted to keep the stored total.
+ */
+export interface SetBookmarkProgressInput {
+  current: number;
+  total?: number;
+}
+
+/**
+ * Body of `PUT /api/bookmarks/:id/choices/:propertyId` — replace one choices property's selection.
+ * Each entry may be an option's `value` slug or its `label` (case-insensitive); an empty array clears it.
+ */
+export interface SetBookmarkChoicesInput {
+  values: string[];
+}
+
+/**
+ * Resolve requested choice entries (slugs or labels, case-insensitive) to the property's stored
+ * value slugs, de-duplicated in request order. Entries matching no option are returned in `unknown`
+ * so the caller can reject the write instead of storing a value the UI can't render.
+ */
+export function resolveChoiceValues(
+  items: ChoicesItem[],
+  requested: string[],
+): { values: string[];
+  unknown: string[]; } {
+  const values: string[] = [];
+  const unknown: string[] = [];
+  for (const raw of requested) {
+    const needle = raw.trim().toLowerCase();
+    const match = items.find(item => item.value.toLowerCase() === needle)
+      ?? items.find(item => item.label.trim().toLowerCase() === needle);
+    if (!match) {
+      unknown.push(raw);
+      continue;
+    }
+    if (!values.includes(match.value)) values.push(match.value);
+  }
+  return {
+    values,
+    unknown,
+  };
+}

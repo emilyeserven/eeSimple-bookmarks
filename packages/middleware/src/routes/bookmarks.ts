@@ -32,6 +32,7 @@ import { isValidUrl } from "@/utils/url";
 import { AppError, NotFoundError, ValidationError } from "@/utils/errors";
 import { registerBookmarkImageRoutes } from "./bookmarkImageRoutes";
 import { registerBookmarkPropertyFileRoutes } from "./bookmarkPropertyFileRoutes";
+import { registerBookmarkValueRoutes } from "./bookmarkValueRoutes";
 import { bookmarkImageParams, bookmarkParams } from "./bookmarkParamsSchema";
 import {
   bulkIdsBody,
@@ -517,4 +518,5 @@ export async function bookmarkRoutes(app: FastifyInstance): Promise<void> {
   registerBookmarkImageRoutes(app);
   registerBookmarkRelationshipRoutes(app);
   registerBookmarkPropertyFileRoutes(app);
+  registerBookmarkValueRoutes(app);
 }
