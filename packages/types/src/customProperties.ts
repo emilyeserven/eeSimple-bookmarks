@@ -386,3 +386,169 @@ export interface BookmarkTextValue {
   propertyId: string;
   value: string;
 }
+
+/**
+ * Body of `PATCH /api/bookmarks/:id/sections/:sectionId` — flip one section entry's flags without
+ * resending the whole sections list. `completed` follows {@link setSectionCompleted} (a tier-1 entry
+ * cascades to its children); `isFavorite` follows {@link setSectionFavorite} (never cascades).
+ */
+export interface UpdateBookmarkSectionInput {
+  completed?: boolean;
+  isFavorite?: boolean;
+}
+
+/**
+ * Body of `PUT /api/bookmarks/:id/progress/:propertyId` — set one itemInItems value. `total` may be
+ * omitted to keep the stored total.
+ */
+export interface SetBookmarkProgressInput {
+  current: number;
+  total?: number;
+}
+
+/**
+ * Body of `PUT /api/bookmarks/:id/choices/:propertyId` — replace one choices property's selection.
+ * Each entry may be an option's `value` slug or its `label` (case-insensitive); an empty array clears it.
+ */
+export interface SetBookmarkChoicesInput {
+  values: string[];
+}
+
+/**
+ * Resolve requested choice entries (slugs or labels, case-insensitive) to the property's stored
+ * value slugs, de-duplicated in request order. Entries matching no option are returned in `unknown`
+ * so the caller can reject the write instead of storing a value the UI can't render.
+ */
+export function resolveChoiceValues(
+  items: ChoicesItem[],
+  requested: string[],
+): { values: string[];
+  unknown: string[]; } {
+  const values: string[] = [];
+  const unknown: string[] = [];
+  for (const raw of requested) {
+    const needle = raw.trim().toLowerCase();
+    const match = items.find(item => item.value.toLowerCase() === needle)
+      ?? items.find(item => item.label.trim().toLowerCase() === needle);
+    if (!match) {
+      unknown.push(raw);
+      continue;
+    }
+    if (!values.includes(match.value)) values.push(match.value);
+  }
+  return {
+    values,
+    unknown,
+  };
+}
+
+/**
+ * Body of `PATCH /api/bookmarks/:id/sections` — update several section entries in one write. Give
+ * either `ids` (any entries, tier-1 or child) or `upTo` (every entry in list order up to and
+ * including that one: "read through chapter 5"). `completed` defaults to `true`.
+ */
+export interface UpdateBookmarkSectionsInput {
+  ids?: string[];
+  upTo?: string;
+  completed?: boolean;
+}
+
+/** One section entry, flattened, in {@link BookmarkReadingState}. */
+export interface BookmarkReadingSection {
+  id: string;
+  name: string;
+  /** The sections property this entry belongs to. */
+  propertyId: string;
+  /** The tier-1 entry's id for a child; `null` for a tier-1 entry. */
+  parentId: string | null;
+  completed: boolean;
+  startValue: string;
+  endValue?: string;
+  url?: string;
+}
+
+/**
+ * Compact, LLM-friendly view of a bookmark's reading state, returned by
+ * `GET /api/bookmarks/:id/reading`: every section flattened in list order, the next unread leaf,
+ * and each progress / choices value labeled with its property's name and slug.
+ */
+export interface BookmarkReadingState {
+  id: string;
+  title: string;
+  url: string | null;
+  sections: BookmarkReadingSection[];
+  /** First leaf (child, or tier-1 without children) not completed and not excluded from progress. */
+  nextUnread: BookmarkReadingSection | null;
+  progress: {
+    propertyId: string;
+    propertySlug: string | null;
+    propertyName: string;
+    current: number;
+    total: number;
+    /** True when the value is recomputed from an exhaustive sections list (write sections instead). */
+    derived: boolean;
+  }[];
+  /** Every choices value on the bookmark, plus Content Status even when unset. */
+  choices: {
+    propertyId: string;
+    propertySlug: string | null;
+    propertyName: string;
+    values: string[];
+    options: { value: string;
+      label: string; }[];
+  }[];
+}
+
+/** Flatten a sections list (tier-1 then its children, in order) for {@link BookmarkReadingState}. */
+export function flattenReadingSections(propertyId: string, sections: SectionEntry[]): BookmarkReadingSection[] {
+  const out: BookmarkReadingSection[] = [];
+  const push = (entry: SectionEntry, parentId: string | null) => out.push({
+    id: entry.id,
+    name: entry.name,
+    propertyId,
+    parentId,
+    completed: entry.completed === true,
+    startValue: entry.startValue,
+    ...(entry.endValue !== undefined && {
+      endValue: entry.endValue,
+    }),
+    ...(entry.url !== undefined && {
+      url: entry.url,
+    }),
+  });
+  for (const entry of sections) {
+    push(entry, null);
+    for (const child of entry.children ?? []) push(child, entry.id);
+  }
+  return out;
+}
+
+/** The first leaf in `sections` that is neither completed nor excluded from progress, or `null`. */
+export function nextUnreadSectionId(sections: SectionEntry[]): string | null {
+  for (const entry of sections) {
+    const leaves = entry.children && entry.children.length > 0 ? entry.children : [entry];
+    const leaf = leaves.find(item => item.completed !== true && item.excludeFromProgress !== true);
+    if (leaf) return leaf.id;
+  }
+  return null;
+}
+
+/**
+ * Ids to mark for "everything up to and including `targetId`", in list order: each earlier tier-1
+ * entry (its children follow via the completion cascade), then — when the target is a child — its
+ * earlier siblings and itself, leaving the parent's own flag alone. Empty when the id isn't found.
+ */
+export function sectionIdsUpTo(sections: SectionEntry[], targetId: string): string[] {
+  const ids: string[] = [];
+  for (const entry of sections) {
+    ids.push(entry.id);
+    if (entry.id === targetId) return ids;
+    const children = entry.children ?? [];
+    const index = children.findIndex(child => child.id === targetId);
+    if (index >= 0) {
+      ids.pop();
+      return [...ids, ...children.slice(0, index + 1).map(child => child.id)];
+    }
+  }
+  return [];
+}
