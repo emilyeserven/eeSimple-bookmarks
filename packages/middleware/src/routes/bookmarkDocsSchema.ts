@@ -1,5 +1,5 @@
 import type { DocResponsesConfig } from "./docResponses";
-import { arr, bool, errorResponse, nullableStr, num, obj, str } from "./docResponses";
+import { arr, bool, errorResponse, nullableStr, num, obj, str, typeRef } from "./docResponses";
 
 /**
  * Documentation-only response schemas for the bookmark reading-state routes and the whole-bookmark
@@ -133,10 +133,7 @@ export const setChoicesDocs = writeDocs(
 
 export const getBookmarkDocs: DocResponsesConfig = {
   docResponses: {
-    200: {
-      ...bookmark,
-      description: "The hydrated bookmark (full object; reading-related fields listed).",
-    },
+    200: typeRef("Bookmark", "The hydrated bookmark: taxonomies, images, relationships and every custom-property value."),
     400: errorResponse("The id is not a UUID."),
     404: errorResponse("`Bookmark not found`."),
   },
@@ -144,10 +141,7 @@ export const getBookmarkDocs: DocResponsesConfig = {
 
 export const patchBookmarkDocs: DocResponsesConfig = {
   docResponses: {
-    200: {
-      ...bookmark,
-      description: "The updated bookmark. Every `*Values` array you sent replaced ALL values of that type.",
-    },
+    200: typeRef("Bookmark", "The updated bookmark. Every `*Values` array you sent replaced ALL values of that type."),
     400: errorResponse("An invalid URL or body."),
     404: errorResponse("`Bookmark not found`."),
     500: errorResponse("A duplicated or malformed `*Values` entry failed the insert (e.g. the same `propertyId` twice)."),

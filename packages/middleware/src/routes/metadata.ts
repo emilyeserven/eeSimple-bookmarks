@@ -28,6 +28,7 @@ import { channelKeyFromUrl, getYouTubeChannelByKey } from "@/services/youtubeCha
 import { normalizeLanguageCode } from "@/utils/languageCodes";
 import { isValidUrl } from "@/utils/url";
 import { ValidationError } from "@/utils/errors";
+import { describeProps, errorResponse, nullableStr, obj, str, typeRef } from "@/routes/docResponses";
 
 const fetchTitleQuery = {
   type: "object",
@@ -81,6 +82,25 @@ const scanQuery = {
     },
   },
 } as const;
+
+const URL_DOC = "The http(s) URL to look at.";
+const SITE_NAME_DOC = "Optional site name to strip from the end of the title (e.g. `GitHub` from `Pricing · GitHub`). Defaults to the matching website's name.";
+const urlQueryDocs = describeProps(fetchTitleQuery, {
+  url: URL_DOC,
+  siteName: SITE_NAME_DOC,
+});
+const badUrl = errorResponse("Schema validation failed, or `url` isn't an http(s) URL (code `validation`).");
+/** A 4xx/5xx from these routes adds `detail`, the underlying failure kind or provider debug info. */
+function upstreamError(description: string) {
+  const schema = errorResponse(description);
+  return {
+    ...schema,
+    properties: {
+      ...(schema.properties as Record<string, unknown>),
+      detail: str("The underlying failure kind, or the providers' debug output."),
+    },
+  };
+}
 
 /**
  * Strip a channel self-identifier suffix from a title (e.g. " - SNL" from an SNL video), trying each
@@ -375,7 +395,18 @@ export async function metadataRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/fetch-title", {
     schema: {
       tags: ["metadata"],
-      querystring: fetchTitleQuery,
+      summary: "Fetch a page's title",
+      description: "Fetches the page and returns its title with the site-name suffix stripped. For more than the title, use `GET /api/scan`.",
+      querystring: urlQueryDocs,
+    },
+    config: {
+      docResponses: {
+        200: obj("The title.", {
+          title: str("The page title, site-name suffix removed."),
+        }),
+        400: badUrl,
+        502: upstreamError("No title could be read: timeout, HTTP error, empty body, no `<title>`, or network error (code `fetchFailed`; `detail` says which)."),
+      },
     },
   }, async (req, reply) => {
     const {
@@ -457,7 +488,15 @@ export async function metadataRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/check-url", {
     schema: {
       tags: ["metadata"],
-      querystring: fetchTitleQuery,
+      summary: "Check whether a URL still works",
+      description: "A reachability probe. A dead link is a normal 200 with `ok: false`, never an error.",
+      querystring: urlQueryDocs,
+    },
+    config: {
+      docResponses: {
+        200: typeRef("CheckUrlResult"),
+        400: badUrl,
+      },
     },
   }, async (req) => {
     const {
@@ -482,7 +521,15 @@ export async function metadataRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/resolve-url", {
     schema: {
       tags: ["metadata"],
-      querystring: fetchTitleQuery,
+      summary: "Follow a URL's redirects",
+      description: "Returns the final destination of redirects and trackers. Best-effort: on failure `finalUrl` is the original URL and `resolveError` says why.",
+      querystring: urlQueryDocs,
+    },
+    config: {
+      docResponses: {
+        200: typeRef("ResolveUrlResult"),
+        400: badUrl,
+      },
     },
   }, async (req) => {
     const {
@@ -499,6 +546,8 @@ export async function metadataRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/fetch-isbn-metadata", {
     schema: {
       tags: ["metadata"],
+      summary: "Look up a book by ISBN",
+      description: "Queries Open Library, Google Books and the Kavita library for the ISBN (or ASIN) and returns title, authors, year, description and cover.",
       querystring: {
         type: "object",
         required: ["isbn"],
@@ -507,8 +556,17 @@ export async function metadataRoutes(app: FastifyInstance): Promise<void> {
           isbn: {
             type: "string",
             minLength: 10,
+            description: "ISBN-10, ISBN-13 or ASIN.",
           },
         },
+      },
+    },
+    config: {
+      docResponses: {
+        200: typeRef("FetchIsbnMetadataResult"),
+        400: errorResponse("Schema validation failed: `isbn` must be at least 10 characters (code `schemaValidation`)."),
+        404: upstreamError("No provider knows this ISBN (code `isbnNotFound`)."),
+        502: upstreamError("The book metadata providers couldn't be reached (code `providersUnreachable`)."),
       },
     },
   }, async (req, reply) => {
@@ -542,6 +600,8 @@ export async function metadataRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/isbn/from-book-url", {
     schema: {
       tags: ["metadata"],
+      summary: "Get the ISBN from a book shop URL",
+      description: "Reads the ISBN-13 from an Amazon, honto.jp or O'Reilly product URL. `isbn` is null when none is found.",
       querystring: {
         type: "object",
         required: ["url"],
@@ -549,8 +609,17 @@ export async function metadataRoutes(app: FastifyInstance): Promise<void> {
         properties: {
           url: {
             type: "string",
+            description: "An Amazon, honto.jp or O'Reilly product page URL.",
           },
         },
+      },
+    },
+    config: {
+      docResponses: {
+        200: obj("The ISBN found.", {
+          isbn: nullableStr("ISBN-13, or `null` when none was found."),
+        }),
+        400: errorResponse("`url` isn't an http(s) URL, or isn't an Amazon, honto.jp or O'Reilly product page (code `validation`)."),
       },
     },
   }, async (req): Promise<{ isbn: string | null }> => {
@@ -585,7 +654,15 @@ export async function metadataRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/fetch-metadata", {
     schema: {
       tags: ["metadata"],
-      querystring: fetchTitleQuery,
+      summary: "Fetch a page's metadata",
+      description: "Title, description, image candidates and authors for any URL; channel, duration and thumbnail for YouTube. Never fails on a bad page: fields are just empty. `GET /api/scan` does this plus duplicate and website checks.",
+      querystring: urlQueryDocs,
+    },
+    config: {
+      docResponses: {
+        200: typeRef("FetchMetadataResult"),
+        400: badUrl,
+      },
     },
   }, async (req): Promise<FetchMetadataResult> => {
     const {
@@ -613,7 +690,23 @@ export async function metadataRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/scan", {
     schema: {
       tags: ["metadata"],
-      querystring: scanQuery,
+      summary: "Scan a URL before bookmarking it",
+      description: "Everything needed to add a bookmark, in one call and without saving anything: final URL after redirects, the matching website, any existing duplicate bookmark, title, description, images, authors, language, ISBN and detected content kind. Never fails on a bad page. Results are cached briefly.",
+      querystring: describeProps(scanQuery, {
+        url: URL_DOC,
+        siteName: SITE_NAME_DOC,
+        resolveRedirect: "Follow redirects to the final URL first. Default true.",
+        isbn: "Also report bookmarks sharing this ISBN in `duplicate`.",
+        plexRatingKey: "Also report bookmarks linked to this Plex item.",
+        kavitaSeriesId: "Also report bookmarks linked to this Kavita series.",
+        feedUrl: "Also report bookmarks with this podcast feed URL.",
+      }),
+    },
+    config: {
+      docResponses: {
+        200: typeRef("ScanResult"),
+        400: badUrl,
+      },
     },
   }, async (req): Promise<ScanResult> => {
     const {
