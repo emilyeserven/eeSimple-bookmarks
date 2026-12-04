@@ -148,7 +148,7 @@ export async function groupRoutes(app: FastifyInstance): Promise<void> {
     },
   }, async () => listGroups());
 
-  app.get("/api/groups/by-slug:slug", {
+  app.get("/api/groups/by-slug/:slug", {
     schema: {
       tags: ["groups"],
       params: slugParams,

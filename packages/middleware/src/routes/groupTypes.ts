@@ -80,7 +80,7 @@ export async function groupTypeRoutes(app: FastifyInstance): Promise<void> {
     },
   }, async () => listGroupTypes());
 
-  app.get("/api/group-types/by-slug:slug", {
+  app.get("/api/group-types/by-slug/:slug", {
     schema: {
       tags: ["group-types"],
       params: slugParams,
