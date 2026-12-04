@@ -5,6 +5,7 @@ import { deleteOrphans, forgetManifestObject, getCatalog, MANAGED_PREFIX, scanBu
 import { getAutoFetchJobStatus, getScreenshotFallbackJobStatus, setAutoFetchJobStatus, setScreenshotFallbackJobStatus } from "@/services/imageAutoFetchState";
 import { deleteObject, getObjectBytes, getObjectStream, isObjectStoreConfigured } from "@/utils/objectStore";
 import { AppError, NotFoundError, StorageUnconfiguredError, ValidationError } from "@/utils/errors";
+import { describeFrom, describeProps, errorResponse, typeRef, validationError } from "@/routes/docResponses";
 
 const deleteOrphansBody = {
   type: "object",
@@ -49,11 +50,35 @@ const imageQuery = {
   },
 } as const;
 
+const noStorage = errorResponse("Object storage isn't configured on this server (code `storageUnconfigured`).");
+const jobRunning = errorResponse("An auto-fetch job is already running (code `conflict`).");
+const startedDocs = {
+  docResponses: {
+    202: typeRef("AutoFetchJobStatus", "Started. The job's status (`running`)."),
+    409: jobRunning,
+    503: noStorage,
+  },
+};
+const statusDocs = {
+  docResponses: {
+    200: typeRef("AutoFetchJobStatus"),
+    503: noStorage,
+  },
+};
+
 /** Routes for the Gallery: the bucket manifest, scan/reconcile, orphan cleanup, and by-key serving. */
 export async function galleryRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/gallery", {
     schema: {
       tags: ["gallery"],
+      summary: "List stored images",
+      description: "Every stored image object, split into ones linked to a bookmark and orphans (left behind by deleted bookmarks), with the storage quota.",
+    },
+    config: {
+      docResponses: {
+        200: typeRef("GalleryCatalog"),
+        503: noStorage,
+      },
     },
   }, async () => {
     if (!isObjectStoreConfigured()) throw new StorageUnconfiguredError();
@@ -63,6 +88,14 @@ export async function galleryRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/gallery/scan", {
     schema: {
       tags: ["gallery"],
+      summary: "Rescan the storage bucket",
+      description: "Reconciles the catalog with what's actually in storage and returns the refreshed catalog with counts.",
+    },
+    config: {
+      docResponses: {
+        200: typeRef("GalleryScanResult"),
+        503: noStorage,
+      },
     },
   }, async () => {
     if (!isObjectStoreConfigured()) throw new StorageUnconfiguredError();
@@ -72,7 +105,18 @@ export async function galleryRoutes(app: FastifyInstance): Promise<void> {
   app.delete("/api/gallery/orphans", {
     schema: {
       tags: ["gallery"],
-      body: deleteOrphansBody,
+      summary: "Delete orphaned images",
+      description: "Permanently deletes the given orphan objects from storage.",
+      body: describeProps(deleteOrphansBody, {
+        keys: "Object-storage keys of orphans to delete, from `GET /api/gallery`. Keys that aren't orphans are skipped.",
+      }),
+    },
+    config: {
+      docResponses: {
+        200: typeRef("DeleteOrphansResult"),
+        400: validationError,
+        503: noStorage,
+      },
     },
   }, async (req) => {
     if (!isObjectStoreConfigured()) throw new StorageUnconfiguredError();
@@ -88,7 +132,20 @@ export async function galleryRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/gallery/attach", {
     schema: {
       tags: ["gallery"],
-      body: attachBody,
+      summary: "Attach an orphaned image to a bookmark",
+      description: "Stores the orphan as the bookmark's image and removes the orphan object.",
+      body: describeFrom(attachBody, "AttachOrphanInput"),
+    },
+    config: {
+      docResponses: {
+        200: typeRef("BookmarkImage", "Stored. The bookmark's new image."),
+        400: errorResponse("Schema validation failed, or the key is outside the managed prefix (code `validation`)."),
+        404: errorResponse("The bookmark doesn't exist (code `notFound`)."),
+        409: errorResponse("The object isn't an orphan, or isn't in the catalog (code `conflict`)."),
+        415: errorResponse("The stored object isn't a valid image (code `unsupportedImage`)."),
+        502: errorResponse("The object is missing from storage (code `internal`)."),
+        503: noStorage,
+      },
     },
   }, async (req) => {
     if (!isObjectStoreConfigured()) throw new StorageUnconfiguredError();
@@ -133,7 +190,10 @@ export async function galleryRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/gallery/auto-fetch", {
     schema: {
       tags: ["gallery"],
+      summary: "Fetch preview images for every bookmark missing one",
+      description: "Starts a background job and returns at once (202). Poll `GET /api/gallery/auto-fetch/status`.",
     },
+    config: startedDocs,
   }, async (_req, reply) => {
     if (!isObjectStoreConfigured()) throw new StorageUnconfiguredError();
     if (getAutoFetchJobStatus().status === "running" || getScreenshotFallbackJobStatus().status === "running") {
@@ -170,7 +230,9 @@ export async function galleryRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/gallery/auto-fetch/status", {
     schema: {
       tags: ["gallery"],
+      summary: "Get the image auto-fetch job's status",
     },
+    config: statusDocs,
   }, async () => {
     if (!isObjectStoreConfigured()) throw new StorageUnconfiguredError();
     return getAutoFetchJobStatus();
@@ -182,7 +244,10 @@ export async function galleryRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/gallery/auto-fetch-screenshot-fallback", {
     schema: {
       tags: ["gallery"],
+      summary: "Fetch images for every bookmark missing one, with screenshots as fallback",
+      description: "Like `POST /api/gallery/auto-fetch`, but takes a screenshot when the page has no preview image. Background job (202); poll its `/status`.",
     },
+    config: startedDocs,
   }, async (_req, reply) => {
     if (!isObjectStoreConfigured()) throw new StorageUnconfiguredError();
     if (getAutoFetchJobStatus().status === "running" || getScreenshotFallbackJobStatus().status === "running") {
@@ -218,7 +283,9 @@ export async function galleryRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/gallery/auto-fetch-screenshot-fallback/status", {
     schema: {
       tags: ["gallery"],
+      summary: "Get the screenshot-fallback job's status",
     },
+    config: statusDocs,
   }, async () => {
     if (!isObjectStoreConfigured()) throw new StorageUnconfiguredError();
     return getScreenshotFallbackJobStatus();
@@ -229,7 +296,22 @@ export async function galleryRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/gallery/image", {
     schema: {
       tags: ["gallery"],
-      querystring: imageQuery,
+      summary: "Get a stored image by key",
+      description: "Streams any managed object, including orphans with no bookmark.",
+      querystring: describeProps(imageQuery, {
+        key: "Object-storage key, from `GET /api/gallery`. Must be under the app's managed prefix.",
+      }),
+    },
+    config: {
+      docResponses: {
+        200: {
+          description: "The object bytes.",
+          type: "string",
+          format: "binary",
+        },
+        400: errorResponse("The key is outside the managed prefix (code `validation`)."),
+        404: errorResponse("No object has that key (code `notFound`)."),
+      },
     },
   }, async (req, reply) => {
     const {

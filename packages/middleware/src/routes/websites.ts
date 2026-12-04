@@ -41,6 +41,28 @@ import {
   ValidationError,
 } from "@/utils/errors";
 import { imageGrabErrorReply } from "@/utils/imageGrabError";
+import { crudDocs, describeFrom, describeProps, entityImageDocs, errorResponse, listOf, obj, str, typeRef, validationError } from "@/routes/docResponses";
+
+const docs = crudDocs("Website", "Website");
+const imageDocs = entityImageDocs("Website", "favicon");
+const duplicateDomain = errorResponse("Another website already has this domain (code `duplicateDomain`, `params.domain`).");
+const builtIn = errorResponse(
+  "Built-in websites can't be deleted, renamed or given another domain (code `builtInImmutable`).",
+);
+const bulkResults = listOf("BulkBookmarkResult", "One result per id, in request order. Always 200: check each `status`.");
+const bulkDocs = {
+  docResponses: {
+    200: bulkResults,
+    400: validationError,
+  },
+};
+const updateWebsiteBodyDoc = describeFrom(updateWebsiteBody, "UpdateWebsiteInput", {
+  siteName: "Display name. Refused (403) on a built-in website.",
+  domain: "The host, without `www.`. Must be unique. Refused (403) on a built-in website.",
+  description: "Free-text description. `null` clears it.",
+  shortenedLinks: "Full replacement list of short-link domains this site issues, and how each is expanded. Omit to leave unchanged.",
+  paramRules: "Full replacement list of path-scoped query-param whitelists. Omit to leave unchanged.",
+});
 
 /** Routes for the built-in Websites taxonomy, mounted under `/api/websites`. */
 export async function websiteRoutes(app: FastifyInstance): Promise<void> {
@@ -49,8 +71,14 @@ export async function websiteRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/websites/bulk", {
     schema: {
       tags: ["websites"],
-      body: bulkUpdateBody,
+      summary: "Update several websites",
+      description: "Applies one patch to each website. Per-item failures are reported, not thrown.",
+      body: describeProps(bulkUpdateBody, {
+        ids: "The websites to change.",
+        patch: "The same fields as `PATCH /api/websites/{id}`, applied to each website. List fields replace each website's whole list.",
+      }),
     },
+    config: bulkDocs,
   }, async (req) => {
     const {
       ids, patch,
@@ -62,8 +90,15 @@ export async function websiteRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/websites/bulk-tags", {
     schema: {
       tags: ["websites"],
-      body: bulkTagsBody,
+      summary: "Add or remove default tags on several websites",
+      description: "Changes each website's default tags (applied to new bookmarks from that site).",
+      body: describeProps(bulkTagsBody, {
+        ids: "The websites to change.",
+        tagIds: "Default tags to add to, or remove from, each website. Other default tags are kept.",
+        op: "`add` or `remove`.",
+      }),
     },
+    config: bulkDocs,
   }, async (req) => {
     const {
       ids, tagIds, op,
@@ -76,19 +111,39 @@ export async function websiteRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/websites", {
     schema: {
       tags: ["websites"],
+      summary: "List websites",
+      description: "Every website with its bookmark count and settings. Bookmarks link to a website automatically by URL host.",
     },
+    config: docs.list,
   }, async () => listWebsites());
 
   app.get("/api/websites/tree", {
     schema: {
       tags: ["websites"],
+      summary: "Get the website tree",
+      description: "Websites with each subdomain nested under its parent domain (`children`).",
+    },
+    config: {
+      docResponses: {
+        200: listOf("WebsiteNode", "The top-level websites, each with its children."),
+      },
     },
   }, async () => getWebsiteTree());
 
   app.get("/api/websites/lookup", {
     schema: {
       tags: ["websites"],
-      querystring: lookupQuery,
+      summary: "Look up the website for a URL",
+      description: "Read-only: says whether a website exists for the URL's host. Creates nothing.",
+      querystring: describeProps(lookupQuery, {
+        url: "A full URL. Its host (without `www.`) is looked up.",
+      }),
+    },
+    config: {
+      docResponses: {
+        200: typeRef("WebsiteLookup"),
+        400: validationError,
+      },
     },
   }, async (req) => {
     const {
@@ -113,7 +168,22 @@ export async function websiteRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/websites/resolve", {
     schema: {
       tags: ["websites"],
-      body: resolveWebsiteBody,
+      summary: "Find or create the website for a URL",
+      description: "Returns the website for the URL's host, creating a bare one when there is none.",
+      body: describeProps(resolveWebsiteBody, {
+        url: "A full URL. Its website is returned, and created first if there is none.",
+      }),
+    },
+    config: {
+      docResponses: {
+        200: obj("The website (existing or just created).", {
+          id: str("Website id."),
+          slug: str("Website slug."),
+          siteName: str("Display name."),
+          extensionFillRules: listOf("WebsiteExtensionFillRule", "The site's browser-extension fill rules."),
+        }),
+        400: errorResponse("No website could be derived from the URL (code `validation`)."),
+      },
     },
   }, async (req) => {
     const {
@@ -132,13 +202,35 @@ export async function websiteRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/websites/redirect-failures", {
     schema: {
       tags: ["websites"],
+      summary: "List websites whose redirects failed",
+      description: "Websites flagged `redirectResolutionFailure`, each with the bookmarks whose short links couldn't be expanded.",
+    },
+    config: {
+      docResponses: {
+        200: listOf("RedirectFailureWebsite", "Flagged websites with their affected bookmarks."),
+      },
     },
   }, async () => listRedirectFailureWebsites());
 
   app.post("/api/websites", {
     schema: {
       tags: ["websites"],
-      body: createWebsiteBody,
+      summary: "Create a website",
+      description: "Usually unnecessary: saving a bookmark creates its website. Use this to set one up ahead of time.",
+      body: describeFrom(createWebsiteBody, "CreateWebsiteInput", {
+        domain: "The host, e.g. `example.com`. `www.` is stripped and it is lowercased. Must be unique.",
+        siteName: "Display name. Defaults to the domain.",
+        description: "Free-text description.",
+        shortenedLinks: "Short-link domains this site issues, and how each is expanded.",
+        paramRules: "Path-scoped query-param whitelists.",
+      }),
+    },
+    config: {
+      docResponses: {
+        ...docs.create.docResponses,
+        400: errorResponse("Schema validation failed, or the domain is empty after trimming (code `validation`)."),
+        409: duplicateDomain,
+      },
     },
   }, async (req, reply) => {
     const website = await createWebsite(req.body as CreateWebsiteInput);
@@ -148,8 +240,17 @@ export async function websiteRoutes(app: FastifyInstance): Promise<void> {
   app.patch("/api/websites/:id", {
     schema: {
       tags: ["websites"],
+      summary: "Update a website",
+      description: "Partial update. Every list field (tags, social links, fill rules, …) REPLACES the whole list: read the website first and send the full list back.",
       params: websiteParams,
-      body: updateWebsiteBody,
+      body: updateWebsiteBodyDoc,
+    },
+    config: {
+      docResponses: {
+        ...docs.update.docResponses,
+        403: builtIn,
+        409: duplicateDomain,
+      },
     },
   }, async (req) => {
     const {
@@ -163,7 +264,15 @@ export async function websiteRoutes(app: FastifyInstance): Promise<void> {
   app.delete("/api/websites/:id", {
     schema: {
       tags: ["websites"],
+      summary: "Delete a website",
+      description: "Deletes a website and its favicon. Its bookmarks stay, unlinked.",
       params: websiteParams,
+    },
+    config: {
+      docResponses: {
+        ...docs.remove.docResponses,
+        403: builtIn,
+      },
     },
   }, async (req, reply) => {
     const {
@@ -183,9 +292,12 @@ export async function websiteRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/websites/:id/image", {
     schema: {
       tags: ["websites"],
+      summary: "Upload a website's favicon",
+      description: "Multipart upload of one image file. Replaces any existing favicon.",
       params: websiteParams,
       consumes: ["multipart/form-data"],
     },
+    config: imageDocs.upload,
   }, async (req, reply) => {
     const {
       id,
@@ -222,8 +334,11 @@ export async function websiteRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/websites/:id/image/auto", {
     schema: {
       tags: ["websites"],
+      summary: "Fetch and store a website's favicon",
+      description: "Fetches the favicon from the site's homepage and stores it, replacing any existing one.",
       params: websiteParams,
     },
+    config: imageDocs.auto,
   }, async (req, reply) => {
     const {
       id,
@@ -247,8 +362,10 @@ export async function websiteRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/websites/:id/image/source-preview", {
     schema: {
       tags: ["websites"],
+      summary: "Preview the favicon auto-capture would grab",
       params: websiteParams,
     },
+    config: imageDocs.sourcePreview,
   }, async (req) => {
     const {
       id,
@@ -266,8 +383,10 @@ export async function websiteRoutes(app: FastifyInstance): Promise<void> {
   app.delete("/api/websites/:id/image", {
     schema: {
       tags: ["websites"],
+      summary: "Remove a website's favicon",
       params: websiteParams,
     },
+    config: imageDocs.remove,
   }, async (req, reply) => {
     const {
       id,
@@ -284,8 +403,11 @@ export async function websiteRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/websites/:id/image", {
     schema: {
       tags: ["websites"],
+      summary: "Get a website's favicon image",
+      description: "Streams the stored favicon bytes.",
       params: websiteParams,
     },
+    config: imageDocs.serve,
   }, async (req, reply) => {
     const {
       id,

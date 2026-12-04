@@ -13,6 +13,7 @@ import {
 } from "@/services/importRules";
 import { registerBulkDelete } from "@/routes/bulkDeleteRoute";
 import { NotFoundError } from "@/utils/errors";
+import { crudDocs, describeFrom } from "@/routes/docResponses";
 
 const ruleParams = {
   type: "object",
@@ -73,6 +74,16 @@ const updateRuleBody = {
   },
 } as const;
 
+const docs = crudDocs("ImportRule", "Import rule");
+const RULE_DOC = "Rules run on every new Inbox item, lowest `sortOrder` first; the first match's `action` is applied (`approve`, `reject` or `block`). At import time only the URL and title are known, so only URL and title conditions can match. "
+  + "`conditions` is a root group `{ \"type\": \"group\", \"combinator\": \"and\" | \"or\", \"children\": [...] }`; see `ImportRule.conditions` in the schemas.";
+const ruleFieldDocs = {
+  name: "Display name; the slug is derived from it.",
+  description: "Optional note on what the rule is for.",
+  action: "What happens to a matching item: `approve` creates the bookmark, `reject` marks it rejected, `block` blacklists it.",
+  sortOrder: "Evaluation order; lower runs first. Default 0.",
+};
+
 /** CRUD routes for import rules, mounted under `/api/import-rules`. */
 export async function importRulesRoutes(app: FastifyInstance): Promise<void> {
   registerBulkDelete(
@@ -85,13 +96,23 @@ export async function importRulesRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/import-rules", {
     schema: {
       tags: ["import-rules"],
+      summary: "List import rules",
+      description: "Every import rule, in evaluation order.",
     },
+    config: docs.list,
   }, async () => listImportRules());
 
   app.get("/api/import-rules/by-slug/:slug", {
     schema: {
       tags: ["import-rules"],
+      summary: "Get an import rule by slug",
       params: slugParams,
+    },
+    config: {
+      docResponses: {
+        200: docs.get.docResponses[200],
+        404: docs.get.docResponses[404],
+      },
     },
   }, async (req, reply) => {
     const {
@@ -105,8 +126,11 @@ export async function importRulesRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/import-rules", {
     schema: {
       tags: ["import-rules"],
-      body: createRuleBody,
+      summary: "Create an import rule",
+      description: RULE_DOC,
+      body: describeFrom(createRuleBody, "ImportRule", ruleFieldDocs),
     },
+    config: docs.create,
   }, async (req, reply) => {
     const rule = await createImportRule(req.body as CreateImportRuleInput);
     return reply.code(201).send(rule);
@@ -115,9 +139,12 @@ export async function importRulesRoutes(app: FastifyInstance): Promise<void> {
   app.patch("/api/import-rules/:id", {
     schema: {
       tags: ["import-rules"],
+      summary: "Update an import rule",
+      description: "Partial update: send only the fields to change. `conditions`, when sent, replaces the whole tree.",
       params: ruleParams,
-      body: updateRuleBody,
+      body: describeFrom(updateRuleBody, "ImportRule", ruleFieldDocs),
     },
+    config: docs.update,
   }, async (req, reply) => {
     const {
       id,
@@ -130,8 +157,10 @@ export async function importRulesRoutes(app: FastifyInstance): Promise<void> {
   app.delete("/api/import-rules/:id", {
     schema: {
       tags: ["import-rules"],
+      summary: "Delete an import rule",
       params: ruleParams,
     },
+    config: docs.remove,
   }, async (req, reply) => {
     const {
       id,

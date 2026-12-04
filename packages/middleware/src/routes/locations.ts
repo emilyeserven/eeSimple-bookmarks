@@ -23,6 +23,7 @@ import { wikidataGeocode } from "@/services/wikidataGeocoding";
 import { labeledWebsitesSchema } from "@/routes/labeledWebsitesSchema";
 import { registerBulkDelete } from "@/routes/bulkDeleteRoute";
 import { NotFoundError } from "@/utils/errors";
+import { crudDocs, describeFrom, describeProps, errorResponse, invalidId, listOf, notFound, typeRef, validationError } from "@/routes/docResponses";
 
 const locationParams = {
   type: "object",
@@ -225,6 +226,16 @@ const lookupQuery = {
   },
 } as const;
 
+const docs = crudDocs("Location", "Location");
+const locationCycle = errorResponse("The new parent is the location itself or one of its descendants (code `cycle`).");
+const refreshDocs = {
+  docResponses: {
+    200: typeRef("Location", "The location after the refresh, unchanged when nothing was found."),
+    400: invalidId,
+    404: notFound("Location"),
+  },
+};
+
 /** Routes for the Locations taxonomy, mounted under `/api/locations`. */
 export async function locationRoutes(app: FastifyInstance): Promise<void> {
   registerBulkDelete(app, "/api/locations", "locations", bulkDeleteLocations);
@@ -232,19 +243,40 @@ export async function locationRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/locations", {
     schema: {
       tags: ["locations"],
+      summary: "List locations",
+      description: "Every location as a flat list, with coordinates, place type and bookmark counts. Use `parentId` to rebuild the hierarchy, or call `GET /api/locations/tree`.",
     },
+    config: docs.list,
   }, async () => listLocations());
 
   app.get("/api/locations/tree", {
     schema: {
       tags: ["locations"],
+      summary: "Get the location tree",
+      description: "Every location nested under its parent (`children`).",
+    },
+    config: {
+      docResponses: {
+        200: listOf("LocationNode", "The root locations, each with its descendants nested in `children`."),
+      },
     },
   }, async () => getLocationTree());
 
   app.get("/api/locations/lookup", {
     schema: {
       tags: ["locations"],
-      querystring: lookupQuery,
+      summary: "Search a place by name (geocoding)",
+      description: "Read-only: returns candidate places with coordinates and ancestor chains to create a location from. Stores nothing.",
+      querystring: describeProps(lookupQuery, {
+        q: "Place to search for, e.g. `Hagi, Yamaguchi`.",
+        source: "`wikidata` searches Wikidata only. Omit for the default: OpenStreetMap Nominatim first, Wikidata as fallback.",
+      }),
+    },
+    config: {
+      docResponses: {
+        200: typeRef("LocationLookupResult"),
+        400: validationError,
+      },
     },
   }, async (req) => {
     const {
@@ -257,8 +289,13 @@ export async function locationRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/locations", {
     schema: {
       tags: ["locations"],
-      body: createLocationBody,
+      summary: "Create a location",
+      description: "Creates one location. To create it along with its parents (city → prefecture → country) in one call, use `POST /api/locations/chain`.",
+      body: describeFrom(createLocationBody, "Location", {
+        englishName: "English name, e.g. resolved from the lookup. Stored as the location's English name.",
+      }),
     },
+    config: docs.create,
   }, async (req, reply) => {
     const location = await createLocation(req.body as CreateLocationInput);
     return reply.code(201).send(location);
@@ -267,7 +304,18 @@ export async function locationRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/locations/chain", {
     schema: {
       tags: ["locations"],
-      body: createChainBody,
+      summary: "Create a location with its ancestors",
+      description: "Creates the leaf and any missing ancestors, reusing ones that already exist by name under the same parent. Returns the leaf.",
+      body: describeFrom(createChainBody, "CreateLocationChainInput", {
+        location: "The leaf location to create (e.g. the city). Same fields as `POST /api/locations`.",
+        ancestors: "Ancestors from the immediate parent up to the root, each with the same fields as `POST /api/locations`. One with the same name under the resolved parent is reused, not duplicated.",
+      }),
+    },
+    config: {
+      docResponses: {
+        201: typeRef("Location", "Created. The leaf location."),
+        400: validationError,
+      },
     },
   }, async (req, reply) => {
     const location = await createLocationWithAncestors(req.body as CreateLocationChainInput);
@@ -277,8 +325,19 @@ export async function locationRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/locations/:id/ancestors", {
     schema: {
       tags: ["locations"],
+      summary: "Rebuild an existing location's ancestors",
+      description: "Creates or reuses the given ancestor chain, then moves the location under the nearest one.",
       params: locationParams,
-      body: setAncestorsBody,
+      body: describeFrom(setAncestorsBody, "SetLocationAncestorsInput", {
+        ancestors: "Ancestors from the immediate parent up to the root, each with the same fields as `POST /api/locations`. Reused by name under the resolved parent. Empty with no `parentId` moves the location to the root.",
+      }),
+    },
+    config: {
+      docResponses: {
+        200: typeRef("Location", "The location after the move."),
+        400: locationCycle,
+        404: notFound("Location"),
+      },
     },
   }, async (req) => {
     const {
@@ -292,8 +351,20 @@ export async function locationRoutes(app: FastifyInstance): Promise<void> {
   app.patch("/api/locations/:id", {
     schema: {
       tags: ["locations"],
+      summary: "Update a location",
+      description: "Partial update. `parentId` moves the location (with its descendants). List fields (`alternateNames`, `tagIds`, `labeledWebsites`) replace the whole list.",
       params: locationParams,
-      body: updateLocationBody,
+      body: describeFrom(updateLocationBody, "Location", {
+        englishName: "English name, e.g. resolved from the lookup. Stored as the location's English name.",
+        parentId: "New parent location id, or `null` for the root. The location's descendants move with it.",
+        tagIds: "Tags for this location. Replaces the full set; omit to leave unchanged.",
+      }),
+    },
+    config: {
+      docResponses: {
+        ...docs.update.docResponses,
+        400: locationCycle,
+      },
     },
   }, async (req) => {
     const {
@@ -307,8 +378,11 @@ export async function locationRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/locations/:id/refresh-boundary", {
     schema: {
       tags: ["locations"],
+      summary: "Fetch a location's map outline if missing",
+      description: "Looks up and stores the area outline (GeoJSON) when the location has none. A location that already has one is returned unchanged.",
       params: locationParams,
     },
+    config: refreshDocs,
   }, async (req) => {
     const {
       id,
@@ -321,8 +395,11 @@ export async function locationRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/locations/:id/refresh-coordinates", {
     schema: {
       tags: ["locations"],
+      summary: "Re-geocode a location",
+      description: "Re-geocodes the location by its name and overwrites its coordinates, map URL and outline.",
       params: locationParams,
     },
+    config: refreshDocs,
   }, async (req) => {
     const {
       id,
@@ -335,8 +412,11 @@ export async function locationRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/locations/:id/autofill-wikipedia-links", {
     schema: {
       tags: ["locations"],
+      summary: "Fill a location's Wikipedia links from Wikidata",
+      description: "Fills the English and local Wikipedia links when they're empty. Never overwrites a link that's already set.",
       params: locationParams,
     },
+    config: refreshDocs,
   }, async (req) => {
     const {
       id,
@@ -349,8 +429,11 @@ export async function locationRoutes(app: FastifyInstance): Promise<void> {
   app.delete("/api/locations/:id", {
     schema: {
       tags: ["locations"],
+      summary: "Delete a location and its descendants",
+      description: "Deletes the location AND every location under it, and removes them from their bookmarks.",
       params: locationParams,
     },
+    config: docs.remove,
   }, async (req, reply) => {
     const {
       id,

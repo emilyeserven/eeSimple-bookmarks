@@ -10,6 +10,7 @@ import {
 } from "@/services/groupTypes";
 import { registerBulkDelete } from "@/routes/bulkDeleteRoute";
 import { NotFoundError } from "@/utils/errors";
+import { crudDocs, describeFrom, duplicateName, errorResponse } from "@/routes/docResponses";
 
 const groupTypeParams = {
   type: "object",
@@ -70,6 +71,12 @@ const updateGroupTypeBody = {
   },
 } as const;
 
+const docs = crudDocs("GroupType", "Group type");
+const duplicate = duplicateName("group type");
+const builtIn = errorResponse(
+  "Built-in group types can't be renamed or deleted (code `builtInImmutable`). Hiding them is allowed.",
+);
+
 /** CRUD routes for the Group Types taxonomy, mounted under `/api/group-types`. */
 export async function groupTypeRoutes(app: FastifyInstance): Promise<void> {
   registerBulkDelete(app, "/api/group-types", "group-types", bulkDeleteGroupTypes);
@@ -77,13 +84,23 @@ export async function groupTypeRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/group-types", {
     schema: {
       tags: ["group-types"],
+      summary: "List group types",
+      description: "Every group type, including hidden ones, with how many groups use each.",
     },
+    config: docs.list,
   }, async () => listGroupTypes());
 
   app.get("/api/group-types/by-slug/:slug", {
     schema: {
       tags: ["group-types"],
+      summary: "Get a group type by slug",
       params: slugParams,
+    },
+    config: {
+      docResponses: {
+        200: docs.get.docResponses[200],
+        404: docs.get.docResponses[404],
+      },
     },
   }, async (req, reply) => {
     const {
@@ -97,7 +114,14 @@ export async function groupTypeRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/group-types", {
     schema: {
       tags: ["group-types"],
-      body: createGroupTypeBody,
+      summary: "Create a group type",
+      body: describeFrom(createGroupTypeBody, "GroupType"),
+    },
+    config: {
+      docResponses: {
+        ...docs.create.docResponses,
+        409: duplicate,
+      },
     },
   }, async (req, reply) => {
     const groupType = await createGroupType(req.body as CreateGroupTypeInput);
@@ -107,8 +131,19 @@ export async function groupTypeRoutes(app: FastifyInstance): Promise<void> {
   app.patch("/api/group-types/:id", {
     schema: {
       tags: ["group-types"],
+      summary: "Update a group type",
+      description: "Partial update. Built-ins can be hidden and reordered but not renamed.",
       params: groupTypeParams,
-      body: updateGroupTypeBody,
+      body: describeFrom(updateGroupTypeBody, "GroupType", {
+        name: "New name. Refused (403) on a built-in.",
+      }),
+    },
+    config: {
+      docResponses: {
+        ...docs.update.docResponses,
+        403: builtIn,
+        409: duplicate,
+      },
     },
   }, async (req) => {
     const {
@@ -122,7 +157,15 @@ export async function groupTypeRoutes(app: FastifyInstance): Promise<void> {
   app.delete("/api/group-types/:id", {
     schema: {
       tags: ["group-types"],
+      summary: "Delete a group type",
+      description: "Deletes a user-made group type. Its groups stay, with no type.",
       params: groupTypeParams,
+    },
+    config: {
+      docResponses: {
+        ...docs.remove.docResponses,
+        403: builtIn,
+      },
     },
   }, async (req, reply) => {
     const {

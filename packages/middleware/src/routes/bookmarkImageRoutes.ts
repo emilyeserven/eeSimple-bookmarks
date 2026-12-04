@@ -20,6 +20,8 @@ import { isObjectStoreConfigured } from "@/utils/objectStore";
 import { AppError, ImageTooLargeError, MaxImagesReachedError, NoFileUploadedError, NotFoundError, StorageUnconfiguredError, ValidationError } from "@/utils/errors";
 import { imageGrabErrorReply } from "@/utils/imageGrabError";
 import { bookmarkImageParams, bookmarkParams } from "./bookmarkParamsSchema";
+import { importDocs, missingBookmark, noStorage, previewDocs, removeDocs, tooMany, uploadDocs } from "./bookmarkImageDocs";
+import { errorResponse, invalidId, listOf, notFound, typeRef, validationError } from "./docResponses";
 
 /** Bookmark image upload, auto-capture, and removal. */
 export function registerBookmarkImageRoutes(app: FastifyInstance): void {
@@ -27,9 +29,12 @@ export function registerBookmarkImageRoutes(app: FastifyInstance): void {
   app.post("/api/bookmarks/:id/image", {
     schema: {
       tags: ["images"],
+      summary: "Upload a bookmark's main image",
+      description: "Multipart upload of one image file. Replaces the main image.",
       params: bookmarkParams,
       consumes: ["multipart/form-data"],
     },
+    config: uploadDocs(),
   }, async (req, reply) => {
     const {
       id,
@@ -66,7 +71,18 @@ export function registerBookmarkImageRoutes(app: FastifyInstance): void {
   app.post("/api/bookmarks/:id/image/auto", {
     schema: {
       tags: ["images"],
+      summary: "Fetch and store a bookmark's preview image",
+      description: "Fetches the page's preview image (`og:image`) and stores it.",
       params: bookmarkParams,
+    },
+    config: {
+      docResponses: {
+        201: typeRef("BookmarkImage", "Stored. The new image."),
+        400: invalidId,
+        404: missingBookmark,
+        502: errorResponse("The image couldn't be fetched. `code` says why: `no_image`, `bad_image`, `blocked` (retry later), `server_error` or `fetch_error`."),
+        503: noStorage,
+      },
     },
   }, async (req, reply) => {
     const {
@@ -98,8 +114,10 @@ export function registerBookmarkImageRoutes(app: FastifyInstance): void {
   app.post("/api/bookmarks/:id/kavita-cover", {
     schema: {
       tags: ["images"],
+      summary: "Use the linked Kavita series' cover as the main image",
       params: bookmarkParams,
     },
+    config: importDocs("The bookmark isn't linked to a Kavita series", "Kavita didn't return the cover"),
   }, async (req, reply) => {
     const {
       id,
@@ -133,8 +151,10 @@ export function registerBookmarkImageRoutes(app: FastifyInstance): void {
   app.post("/api/bookmarks/:id/plex-poster", {
     schema: {
       tags: ["images"],
+      summary: "Use the linked Plex item's poster as the main image",
       params: bookmarkParams,
     },
+    config: importDocs("The bookmark isn't linked to a Plex item", "Plex didn't return the poster"),
   }, async (req, reply) => {
     const {
       id,
@@ -168,7 +188,14 @@ export function registerBookmarkImageRoutes(app: FastifyInstance): void {
   app.post("/api/bookmarks/:id/isbn-cover", {
     schema: {
       tags: ["images"],
+      summary: "Use the cover for the bookmark's ISBN as the main image",
       params: bookmarkParams,
+    },
+    config: {
+      docResponses: {
+        ...importDocs("The bookmark has no ISBN/ASIN", "No cover image could be fetched").docResponses,
+        404: errorResponse("The bookmark doesn't exist, or no book matches its ISBN/ASIN (code `notFound`)."),
+      },
     },
   }, async (req, reply) => {
     const {
@@ -206,7 +233,15 @@ export function registerBookmarkImageRoutes(app: FastifyInstance): void {
   app.get("/api/bookmarks/:id/plex-metadata-preview", {
     schema: {
       tags: ["images"],
+      summary: "Preview metadata from the linked Plex item",
+      description: "Read-only: the current Wikidata names and Wikipedia links for the bookmark's Plex item, for a \"sync from source\" review. Writes nothing.",
       params: bookmarkParams,
+    },
+    config: {
+      docResponses: {
+        ...previewDocs("The source's current metadata.", "The bookmark isn't linked to a Plex item").docResponses,
+        503: noStorage,
+      },
     },
   }, async (req, reply) => {
     const {
@@ -232,7 +267,16 @@ export function registerBookmarkImageRoutes(app: FastifyInstance): void {
   app.get("/api/bookmarks/:id/feed-preview", {
     schema: {
       tags: ["images"],
+      summary: "Preview metadata from the bookmark's podcast feed",
+      description: "Read-only: the feed's current name, author, description, artwork and provider links. Writes nothing.",
       params: bookmarkParams,
+    },
+    config: {
+      docResponses: {
+        200: typeRef("PodcastFeedResult"),
+        400: errorResponse("The bookmark has no usable podcast feed (code `validation`)."),
+        404: missingBookmark,
+      },
     },
   }, async (req, reply) => {
     const {
@@ -253,8 +297,10 @@ export function registerBookmarkImageRoutes(app: FastifyInstance): void {
   app.post("/api/bookmarks/:id/podcast-artwork", {
     schema: {
       tags: ["images"],
+      summary: "Use the podcast's artwork as the main image",
       params: bookmarkParams,
     },
+    config: importDocs("The bookmark has no podcast feed or iTunes id", "No artwork could be fetched"),
   }, async (req, reply) => {
     const {
       id,
@@ -285,8 +331,10 @@ export function registerBookmarkImageRoutes(app: FastifyInstance): void {
   app.delete("/api/bookmarks/:id/image", {
     schema: {
       tags: ["images"],
+      summary: "Remove a bookmark's main image",
       params: bookmarkParams,
     },
+    config: removeDocs("image"),
   }, async (req, reply) => {
     const {
       id,
@@ -308,6 +356,8 @@ function registerBookmarkGalleryRoutes(app: FastifyInstance): void {
   app.post("/api/bookmarks/:id/images", {
     schema: {
       tags: ["images"],
+      summary: "Add an image to a bookmark",
+      description: "Multipart upload of one image file. Keeps the bookmark's other images.",
       params: bookmarkParams,
       querystring: {
         type: "object",
@@ -315,15 +365,20 @@ function registerBookmarkGalleryRoutes(app: FastifyInstance): void {
         properties: {
           main: {
             type: "boolean",
+            description: "Make this the main image. The bookmark's first image is always main.",
           },
           // A tall full-page (scrolling) capture from the extension: width-bound the resize.
           fullPage: {
             type: "boolean",
+            description: "The image is a tall full-page capture: resize by width instead of the longest edge.",
           },
         },
       },
       consumes: ["multipart/form-data"],
     },
+    config: uploadDocs({
+      409: tooMany,
+    }),
   }, async (req, reply) => {
     const {
       id,
@@ -370,6 +425,8 @@ function registerBookmarkGalleryRoutes(app: FastifyInstance): void {
   app.post("/api/bookmarks/:id/images/from-candidates", {
     schema: {
       tags: ["images"],
+      summary: "Store images picked from a scan",
+      description: "Downloads and stores the chosen candidate images. Server-side re-check: only candidates found on the bookmark's own URL are stored.",
       params: bookmarkParams,
       body: {
         type: "object",
@@ -378,6 +435,7 @@ function registerBookmarkGalleryRoutes(app: FastifyInstance): void {
         properties: {
           urls: {
             type: "array",
+            description: "Image URLs to store, picked from the bookmark page's scan candidates. URLs that aren't candidates for the bookmark's own URL are ignored.",
             items: {
               type: "string",
               format: "uri",
@@ -387,9 +445,18 @@ function registerBookmarkGalleryRoutes(app: FastifyInstance): void {
             type: "string",
             format: "uri",
             nullable: true,
+            description: "Which of `urls` becomes the main image. Omit to keep the current main.",
           },
         },
       } as const,
+    },
+    config: {
+      docResponses: {
+        201: listOf("BookmarkImage", "The images stored."),
+        400: validationError,
+        404: missingBookmark,
+        503: noStorage,
+      },
     },
   }, async (req, reply) => {
     const {
@@ -413,7 +480,15 @@ function registerBookmarkGalleryRoutes(app: FastifyInstance): void {
   app.post("/api/bookmarks/:id/images/:imageId/main", {
     schema: {
       tags: ["images"],
+      summary: "Make one image the main image",
       params: bookmarkImageParams,
+    },
+    config: {
+      docResponses: {
+        200: typeRef("BookmarkImage", "The new main image."),
+        400: invalidId,
+        404: notFound("Image"),
+      },
     },
   }, async (req, reply) => {
     const {
@@ -431,8 +506,10 @@ function registerBookmarkGalleryRoutes(app: FastifyInstance): void {
   app.delete("/api/bookmarks/:id/images/:imageId", {
     schema: {
       tags: ["images"],
+      summary: "Remove one of a bookmark's images",
       params: bookmarkImageParams,
     },
+    config: removeDocs("image"),
   }, async (req, reply) => {
     const {
       id, imageId,
@@ -449,32 +526,47 @@ function registerBookmarkGalleryRoutes(app: FastifyInstance): void {
   app.post("/api/bookmarks/:id/screenshot", {
     schema: {
       tags: ["images"],
+      summary: "Take a screenshot of the bookmark's page",
+      description: "Captures the page with the configured screenshot provider (Browserless) and stores it, replacing any existing screenshot. The body is optional.",
       params: bookmarkParams,
       body: {
         type: "object",
         properties: {
           delayMs: {
             type: "integer",
+            description: "Wait this long after load before capturing (ms).",
             minimum: 0,
             maximum: 30000,
           },
           width: {
             type: "integer",
             minimum: 200,
+            description: "Viewport width. Only used together with `height`.",
             maximum: 3840,
           },
           height: {
             type: "integer",
             minimum: 200,
+            description: "Viewport height. Only used together with `width`.",
             maximum: 2160,
           },
           scrollDistance: {
             type: "integer",
+            description: "Scroll down this far (px) before capturing.",
             minimum: 0,
             maximum: 10000,
           },
         },
         additionalProperties: false,
+      },
+    },
+    config: {
+      docResponses: {
+        201: typeRef("BookmarkImage", "Stored. The screenshot."),
+        400: validationError,
+        404: missingBookmark,
+        502: errorResponse("The screenshot couldn't be captured (code `internal`)."),
+        503: errorResponse("Object storage or a screenshot provider isn't configured (code `storageUnconfigured`)."),
       },
     },
   }, async (req, reply) => {
@@ -509,6 +601,8 @@ function registerBookmarkGalleryRoutes(app: FastifyInstance): void {
   app.post("/api/bookmarks/:id/screenshot/upload", {
     schema: {
       tags: ["images"],
+      summary: "Upload a screenshot for a bookmark",
+      description: "Multipart upload of a screenshot taken elsewhere (e.g. by the browser extension on a logged-in page). Replaces any existing screenshot.",
       params: bookmarkParams,
       querystring: {
         type: "object",
@@ -517,11 +611,13 @@ function registerBookmarkGalleryRoutes(app: FastifyInstance): void {
           // A tall full-page (scrolling) capture: width-bound the resize instead of longest edge.
           fullPage: {
             type: "boolean",
+            description: "The image is a tall full-page capture: resize by width instead of the longest edge.",
           },
         },
       },
       consumes: ["multipart/form-data"],
     },
+    config: uploadDocs(),
   }, async (req, reply) => {
     const {
       id,
@@ -562,8 +658,10 @@ function registerBookmarkGalleryRoutes(app: FastifyInstance): void {
   app.delete("/api/bookmarks/:id/screenshot", {
     schema: {
       tags: ["images"],
+      summary: "Remove a bookmark's screenshot",
       params: bookmarkParams,
     },
+    config: removeDocs("screenshot"),
   }, async (req, reply) => {
     const {
       id,
@@ -579,7 +677,16 @@ function registerBookmarkGalleryRoutes(app: FastifyInstance): void {
   app.post("/api/bookmarks/:id/reel-archive", {
     schema: {
       tags: ["images"],
+      summary: "Archive a bookmark's Instagram reel video",
+      description: "Queues a background download of the reel and returns at once (202). Poll `GET /api/reel-archive/{jobId}`.",
       params: bookmarkParams,
+    },
+    config: {
+      docResponses: {
+        202: typeRef("ReelArchiveJob", "Queued."),
+        400: invalidId,
+        503: noStorage,
+      },
     },
   }, async (req, reply) => {
     const {
@@ -596,8 +703,10 @@ function registerBookmarkGalleryRoutes(app: FastifyInstance): void {
   app.delete("/api/bookmarks/:id/reel-archive", {
     schema: {
       tags: ["images"],
+      summary: "Remove a bookmark's archived reel",
       params: bookmarkParams,
     },
+    config: removeDocs("reel archive"),
   }, async (req, reply) => {
     const {
       id,

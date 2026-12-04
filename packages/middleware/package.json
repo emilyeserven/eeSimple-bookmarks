@@ -8,6 +8,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json --resolve-full-paths",
     "clean": "rm -rf dist tsconfig.build.tsbuildinfo",
+    "docs:schemas": "tsx scripts/generateDocSchemas.ts",
     "dev": "nodemon --quiet --watch src --ext ts --exec \"tsx src/index.ts\"",
     "start": "node dist/index.js",
     "test": "node --experimental-test-module-mocks --test --import tsx \"./src/tests/**/*.test.ts\"",
