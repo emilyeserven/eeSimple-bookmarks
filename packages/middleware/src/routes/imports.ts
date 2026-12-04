@@ -44,6 +44,7 @@ import {
   NotFoundError,
   ValidationError,
 } from "@/utils/errors";
+import { bool, describeFrom, describeProps, errorResponse, invalidId, listOf, noContent, notFound, nullableStr, obj, typeRef, validationError } from "@/routes/docResponses";
 
 const importParams = {
   type: "object",
@@ -232,6 +233,24 @@ const mymindOptionsProperties = {
   },
 } as const satisfies Record<keyof MymindImportOptions, unknown>;
 
+const mymindCardBase = {
+  type: "object",
+  required: Object.keys(mymindCardProperties),
+  additionalProperties: false,
+  properties: mymindCardProperties,
+};
+
+const mymindOptionsBase = {
+  type: "object",
+  required: Object.keys(mymindOptionsProperties),
+  additionalProperties: false,
+  properties: mymindOptionsProperties,
+};
+
+// Described from the wire types' JSDoc (validation is unchanged: `describeFrom` only adds descriptions).
+const mymindCardSchema = describeFrom(mymindCardBase, "MymindImportCard");
+const mymindOptionsSchema = describeFrom(mymindOptionsBase, "MymindImportOptions");
+
 const mymindImportBody = {
   type: "object",
   required: ["cards", "options"],
@@ -240,19 +259,9 @@ const mymindImportBody = {
     cards: {
       type: "array",
       maxItems: MYMIND_IMPORT_MAX_BATCH,
-      items: {
-        type: "object",
-        required: Object.keys(mymindCardProperties),
-        additionalProperties: false,
-        properties: mymindCardProperties,
-      },
+      items: mymindCardSchema,
     },
-    options: {
-      type: "object",
-      required: Object.keys(mymindOptionsProperties),
-      additionalProperties: false,
-      properties: mymindOptionsProperties,
-    },
+    options: mymindOptionsSchema,
   },
 } as const;
 
@@ -262,7 +271,21 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/imports/ingest/paste", {
     schema: {
       tags: ["imports"],
-      body: pasteBody,
+      summary: "Import links from pasted text",
+      description: "Extracts candidate links from pasted HTML or plain text into a new import. Its items land in the Inbox as `pending`; nothing becomes a bookmark until approved. Returns the queued import at once; extraction runs in the background (poll `GET /api/imports/active`).",
+      body: describeProps(pasteBody, {
+        content: "The pasted HTML or text.",
+        kind: "How to read `content`. `auto` (default) detects HTML.",
+        title: "Label for the import.",
+        newsletterId: "Newsletter (publication) the import belongs to.",
+        defaultCategoryId: "Category given to every link approved from this import (an item's own category wins).",
+      }),
+    },
+    config: {
+      docResponses: {
+        200: typeRef("Import", "The queued import."),
+        400: validationError,
+      },
     },
   }, async (req) => {
     const body = req.body as IngestPasteInput;
@@ -281,7 +304,19 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/imports/ingest/url", {
     schema: {
       tags: ["imports"],
-      body: urlBody,
+      summary: "Import links from a web page",
+      description: "Queues a public web page (an article, a newsletter's \"view in browser\" page). A background worker fetches it and extracts its links into the Inbox. Returns the queued import at once.",
+      body: describeProps(urlBody, {
+        url: "Public http(s) page to fetch.",
+        newsletterId: "Newsletter (publication) the import belongs to.",
+        defaultCategoryId: "Category given to every link approved from this import (an item's own category wins).",
+      }),
+    },
+    config: {
+      docResponses: {
+        200: typeRef("Import", "The queued import."),
+        400: errorResponse("Schema validation failed, or `url` is not a public http(s) URL (code `validation`)."),
+      },
     },
   }, async (req) => {
     const body = req.body as IngestUrlInput;
@@ -306,8 +341,21 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/imports/ingest/upload", {
     schema: {
       tags: ["imports"],
+      summary: "Import links from an uploaded newsletter file",
+      description: "Multipart upload of one `.eml`, `.html` or `.txt` file. Its links are extracted into the Inbox. An `.eml` Subject becomes the import's title.",
       consumes: ["multipart/form-data"],
-      querystring: uploadQuery,
+      querystring: describeProps(uploadQuery, {
+        newsletterId: "Newsletter (publication) the import belongs to.",
+        defaultCategoryId: "Category given to every link approved from this import.",
+      }),
+    },
+    config: {
+      docResponses: {
+        200: typeRef("Import", "The queued import."),
+        400: errorResponse("No file in the request (code `validation`)."),
+        413: errorResponse("The file is too large."),
+        415: errorResponse("Not an `.eml`, `.html` or `.txt` file (code `validation`)."),
+      },
     },
   }, async (req) => {
     const {
@@ -348,7 +396,18 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/imports/mymind", {
     schema: {
       tags: ["imports"],
-      body: mymindImportBody,
+      summary: "Import mymind cards as bookmarks",
+      description: "Creates bookmarks straight from cards parsed out of a mymind `cards.csv` export, skipping the Inbox. Send at most 50 cards per call. A card whose URL is already bookmarked is reported as a duplicate, not created.",
+      body: describeProps(mymindImportBody, {
+        cards: "At most 50 cards, as parsed from `cards.csv`.",
+        options: "How the cards become bookmarks.",
+      }),
+    },
+    config: {
+      docResponses: {
+        200: typeRef("MymindImportResult", "One result per card, in request order, plus how many tags were created."),
+        400: validationError,
+      },
     },
   }, req => importMymindCards(req.body as MymindImportInput));
 
@@ -356,6 +415,13 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/imports", {
     schema: {
       tags: ["imports"],
+      summary: "List imports",
+      description: "Every import with per-status counts of its items (no items).",
+    },
+    config: {
+      docResponses: {
+        200: listOf("ImportSummary", "Every import."),
+      },
     },
   }, () => listImports());
 
@@ -364,6 +430,13 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/imports/active", {
     schema: {
       tags: ["imports"],
+      summary: "List imports in progress",
+      description: "Imports still queued or processing, with live progress. Poll this after an ingest until the import drops out.",
+    },
+    config: {
+      docResponses: {
+        200: listOf("ActiveImport", "Imports not yet finished."),
+      },
     },
   }, () => listActiveImports());
 
@@ -371,6 +444,13 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/imports/items", {
     schema: {
       tags: ["imports"],
+      summary: "List Inbox items",
+      description: "Every candidate link across all imports, newest first, whatever its status.",
+    },
+    config: {
+      docResponses: {
+        200: listOf("InboxItem", "Every import item."),
+      },
     },
   }, () => listInboxItems());
 
@@ -378,8 +458,23 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
   app.patch("/api/imports/items/:itemId", {
     schema: {
       tags: ["imports"],
+      summary: "Edit an Inbox item",
+      description: "Partial update of a staged candidate before approval. `status` can only move between `pending` and `rejected` here; use the approve and block routes for the rest.",
       params: itemParams,
-      body: updateItemBody,
+      body: describeProps(updateItemBody, {
+        url: "Replace the candidate's URL.",
+        title: "Title the bookmark will get.",
+        description: "Description the bookmark will get.",
+        categoryId: "Category the bookmark will get; overrides the import's default.",
+        status: "`pending` or `rejected` only.",
+      }),
+    },
+    config: {
+      docResponses: {
+        200: typeRef("ImportItem", "The item after the change."),
+        400: validationError,
+        404: notFound("Item"),
+      },
     },
   }, async (req) => {
     const {
@@ -394,6 +489,8 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/imports/items/:itemId/approve", {
     schema: {
       tags: ["imports"],
+      summary: "Approve an Inbox item",
+      description: "Creates a bookmark from the item (with `preFill` applied on top of the import's defaults and autofill) and marks the item approved. Always 200: read `status`. `skipped` covers an unknown id or an item already approved; `duplicate` means the URL is already bookmarked.",
       params: itemParams,
       body: {
         type: "object",
@@ -401,6 +498,7 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
         properties: {
           preFill: {
             type: "object",
+            description: "Values for the new bookmark, layered over the import's default category and the autofill rules. Optional; the body may be empty.",
             additionalProperties: false,
             properties: {
               categoryId: {
@@ -491,6 +589,12 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
         },
       },
     },
+    config: {
+      docResponses: {
+        200: typeRef("ImportApproveResult"),
+        400: invalidId,
+      },
+    },
   }, async (req) => {
     const {
       itemId,
@@ -505,7 +609,16 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/imports/items/:itemId/reject", {
     schema: {
       tags: ["imports"],
+      summary: "Reject an Inbox item",
+      description: "Marks the item rejected. It stays in the Inbox until rejected items are cleared.",
       params: itemParams,
+    },
+    config: {
+      docResponses: {
+        204: noContent(),
+        400: invalidId,
+        404: notFound("Item"),
+      },
     },
   }, async (req, reply) => {
     const {
@@ -520,7 +633,16 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/imports/items/:itemId/unreject", {
     schema: {
       tags: ["imports"],
+      summary: "Restore a rejected Inbox item",
+      description: "Moves a rejected item back to `pending`.",
       params: itemParams,
+    },
+    config: {
+      docResponses: {
+        204: noContent(),
+        400: invalidId,
+        404: notFound("Item"),
+      },
     },
   }, async (req, reply) => {
     const {
@@ -535,8 +657,20 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/imports/items/:itemId/block", {
     schema: {
       tags: ["imports"],
+      summary: "Block an Inbox item",
+      description: "Adds a rule to the import blacklist (`GET /api/app-settings/import-blacklist`) and marks the item blocked. Future imports skip matching URLs.",
       params: itemParams,
-      body: blockItemBody,
+      body: describeProps(blockItemBody, {
+        kind: "What the rule matches: the exact URL, the whole domain, or a path prefix.",
+        value: "The URL, domain or prefix to block. Normalized on save.",
+      }),
+    },
+    config: {
+      docResponses: {
+        200: typeRef("ImportItem", "The item, now blocked."),
+        400: validationError,
+        404: notFound("Item"),
+      },
     },
   }, async (req) => {
     const {
@@ -551,6 +685,13 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/imports/items/pending/reject", {
     schema: {
       tags: ["imports"],
+      summary: "Reject every pending Inbox item",
+      description: "Moves every `pending` item, across all imports, to `rejected`.",
+    },
+    config: {
+      docResponses: {
+        200: typeRef("RejectPendingItemsResult"),
+      },
     },
   }, () => rejectPendingItems());
 
@@ -558,6 +699,13 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/imports/items/pending/recheck", {
     schema: {
       tags: ["imports"],
+      summary: "Re-check pending items against the blacklist",
+      description: "Re-runs the import blacklist and the import rules over every `pending` item. Matches are blocked, rejected, or approved (which creates the bookmark), as the rule says.",
+    },
+    config: {
+      docResponses: {
+        200: typeRef("RecheckPendingItemsResult"),
+      },
     },
   }, () => recheckPendingItemsAgainstBlacklist());
 
@@ -565,6 +713,13 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
   app.delete("/api/imports/items/processed", {
     schema: {
       tags: ["imports"],
+      summary: "Clear approved and blocked items",
+      description: "Deletes every approved and blocked item. Bookmarks and the blacklist are kept.",
+    },
+    config: {
+      docResponses: {
+        200: typeRef("PurgeImportItemsResult", "How many processed items were deleted."),
+      },
     },
   }, () => purgeProcessedItems());
 
@@ -572,6 +727,13 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
   app.delete("/api/imports/items/rejected", {
     schema: {
       tags: ["imports"],
+      summary: "Clear rejected items",
+      description: "Deletes every rejected item across all imports.",
+    },
+    config: {
+      docResponses: {
+        200: typeRef("PurgeImportItemsResult", "How many rejected items were deleted."),
+      },
     },
   }, () => deleteRejectedItems());
 
@@ -579,6 +741,13 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
   app.delete("/api/imports/items/added", {
     schema: {
       tags: ["imports"],
+      summary: "Clear approved items",
+      description: "Deletes every approved item. The bookmarks it created are kept, and blocked items stay.",
+    },
+    config: {
+      docResponses: {
+        200: typeRef("PurgeImportItemsResult", "How many approved items were deleted."),
+      },
     },
   }, () => deleteAddedItems());
 
@@ -586,6 +755,13 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
   app.delete("/api/imports/items/blocked", {
     schema: {
       tags: ["imports"],
+      summary: "Clear blocked items",
+      description: "Deletes every blocked item. The blacklist rules are kept, so the URLs stay blocked.",
+    },
+    config: {
+      docResponses: {
+        200: typeRef("PurgeImportItemsResult", "How many blocked items were deleted."),
+      },
     },
   }, () => deleteBlockedItems());
 
@@ -593,7 +769,19 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/imports/items/:itemId/recheck-url", {
     schema: {
       tags: ["imports"],
+      summary: "Re-resolve an Inbox item's URL",
+      description: "Follows the item's raw URL through redirects and tracking wrappers again, e.g. after a network error at import time.",
       params: itemParams,
+    },
+    config: {
+      docResponses: {
+        200: obj("The re-resolved URL.", {
+          url: nullableStr("The resolved URL, or null when it still can't be resolved."),
+          updated: bool("Whether the item's URL changed."),
+        }),
+        400: invalidId,
+        404: notFound("Item"),
+      },
     },
   }, async (req) => {
     const {
@@ -608,7 +796,15 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/imports/:id/approve", {
     schema: {
       tags: ["imports"],
+      summary: "Approve every pending item in an import",
+      description: "Approves each `pending` item of the import in turn. One failure never stops the batch: read each result's `status`.",
       params: importParams,
+    },
+    config: {
+      docResponses: {
+        200: listOf("ImportApproveResult", "One result per pending item."),
+        400: invalidId,
+      },
     },
   }, async (req) => {
     const {
@@ -621,8 +817,19 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/imports/:id/bookmarks", {
     schema: {
       tags: ["imports"],
+      summary: "Link bookmarks to an import",
+      description: "Points each bookmark at this import and its newsletter. A bookmark belongs to one import at a time, so this replaces any earlier link.",
       params: importParams,
-      body: issueBookmarksBody,
+      body: describeProps(issueBookmarksBody, {
+        bookmarkIds: "Bookmark ids to link or unlink.",
+      }),
+    },
+    config: {
+      docResponses: {
+        204: noContent(),
+        400: validationError,
+        404: notFound("Import"),
+      },
     },
   }, async (req, reply) => {
     const {
@@ -637,8 +844,18 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
   app.delete("/api/imports/:id/bookmarks", {
     schema: {
       tags: ["imports"],
+      summary: "Unlink bookmarks from an import",
+      description: "Clears the import and newsletter from each bookmark that currently points at this import. The bookmarks themselves are kept.",
       params: importParams,
-      body: issueBookmarksBody,
+      body: describeProps(issueBookmarksBody, {
+        bookmarkIds: "Bookmark ids to link or unlink.",
+      }),
+    },
+    config: {
+      docResponses: {
+        204: noContent(),
+        400: validationError,
+      },
     },
   }, async (req, reply) => {
     const {
@@ -652,7 +869,16 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/imports/:id", {
     schema: {
       tags: ["imports"],
+      summary: "Get an import",
+      description: "One import with all of its items.",
       params: importParams,
+    },
+    config: {
+      docResponses: {
+        200: typeRef("Import"),
+        400: invalidId,
+        404: notFound("Import"),
+      },
     },
   }, async (req) => {
     const {
@@ -667,7 +893,16 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
   app.delete("/api/imports/:id", {
     schema: {
       tags: ["imports"],
+      summary: "Delete an import",
+      description: "Deletes the import and all of its items. Bookmarks already created from it are kept.",
       params: importParams,
+    },
+    config: {
+      docResponses: {
+        204: noContent(),
+        400: invalidId,
+        404: notFound("Import"),
+      },
     },
   }, async (req, reply) => {
     const {
