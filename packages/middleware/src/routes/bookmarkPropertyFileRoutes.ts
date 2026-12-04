@@ -7,6 +7,8 @@ import {
 import { getObjectStream, isObjectStoreConfigured } from "@/utils/objectStore";
 import { AppError, ImageTooLargeError, NoFileUploadedError, NotFoundError, StorageUnconfiguredError } from "@/utils/errors";
 import { propertyFileParams } from "./bookmarksSchema";
+import { noFile, noStorage, removeDocs, serveDocs, tooLarge, unreadable } from "./bookmarkImageDocs";
+import { errorResponse, typeRef } from "./docResponses";
 
 /** Custom-property image/file value upload, removal, and download. */
 export function registerBookmarkPropertyFileRoutes(app: FastifyInstance): void {
@@ -15,8 +17,21 @@ export function registerBookmarkPropertyFileRoutes(app: FastifyInstance): void {
   app.post("/api/bookmarks/:id/properties/:propertyId/file", {
     schema: {
       tags: ["images"],
+      summary: "Upload a file for an image or file property",
+      description: "Multipart upload of one file into the bookmark's value for an `image` or `file` custom property. Replaces any existing value. Images are converted to WebP.",
       params: propertyFileParams,
       consumes: ["multipart/form-data"],
+    },
+    config: {
+      docResponses: {
+        201: typeRef("BookmarkFileValue", "Stored. The property's new value."),
+        400: noFile,
+        404: errorResponse("The bookmark or property doesn't exist (code `notFound`)."),
+        413: tooLarge,
+        415: unreadable,
+        422: errorResponse("The property isn't an `image` or `file` property (code `validation`)."),
+        503: noStorage,
+      },
     },
   }, async (req, reply) => {
     const {
@@ -62,8 +77,10 @@ export function registerBookmarkPropertyFileRoutes(app: FastifyInstance): void {
   app.delete("/api/bookmarks/:id/properties/:propertyId/file", {
     schema: {
       tags: ["images"],
+      summary: "Remove a bookmark's file property value",
       params: propertyFileParams,
     },
+    config: removeDocs("file"),
   }, async (req, reply) => {
     const {
       id, propertyId,
@@ -82,8 +99,11 @@ export function registerBookmarkPropertyFileRoutes(app: FastifyInstance): void {
   app.get("/api/bookmarks/:id/properties/:propertyId/file", {
     schema: {
       tags: ["images"],
+      summary: "Get a bookmark's file property value",
+      description: "Streams the bytes. Non-image files are sent as a download with their original name.",
       params: propertyFileParams,
     },
+    config: serveDocs("file"),
   }, async (req, reply) => {
     const {
       id, propertyId,
