@@ -4,6 +4,7 @@ import { isValidEntityLayout } from "@eesimple/types";
 import { deleteEntityLayout, listEntityLayouts, upsertEntityLayout } from "@/services/entityLayouts";
 import { entityLayoutSchema, layoutableEntityKindSchema } from "@/routes/entityLayoutsSchema";
 import { ValidationError } from "@/utils/errors";
+import { describeProps, errorResponse, listOf, noContent, typeRef } from "@/routes/docResponses";
 
 const kindParams = {
   type: "object",
@@ -42,14 +43,30 @@ export async function entityLayoutsRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/entity-layouts", {
     schema: {
       tags: ["entity-layouts"],
+      summary: "List stored page layouts",
+      description: "The stored detail/edit page layout overrides, one per entity kind. A kind that isn't listed uses its built-in default. UI configuration; rarely needed by an agent.",
+    },
+    config: {
+      docResponses: {
+        200: listOf("EntityLayoutRecord", "The stored overrides."),
+      },
     },
   }, async () => listEntityLayouts());
 
   app.put("/api/entity-layouts/:kind", {
     schema: {
       tags: ["entity-layouts"],
+      summary: "Save an entity kind's page layout",
       params: kindParams,
-      body: saveBody,
+      body: describeProps(saveBody, {
+        layout: "The full layout: ordered `tabs`, each with ordered `sections`, each with ordered field keys. Replaces any stored layout for the kind.",
+      }),
+    },
+    config: {
+      docResponses: {
+        200: typeRef("EntityLayoutRecord", "The stored layout."),
+        400: errorResponse("Unknown kind, or the layout isn't a valid tabs/sections/fields shape (code `validation`)."),
+      },
     },
   }, async (req) => {
     const {
@@ -67,7 +84,14 @@ export async function entityLayoutsRoutes(app: FastifyInstance): Promise<void> {
   app.delete("/api/entity-layouts/:kind", {
     schema: {
       tags: ["entity-layouts"],
+      summary: "Reset an entity kind's page layout to the default",
       params: kindParams,
+    },
+    config: {
+      docResponses: {
+        204: noContent("Reset (or there was nothing stored). No body."),
+        400: errorResponse("Unknown kind (code `schemaValidation`)."),
+      },
     },
   }, async (req, reply) => {
     const {
@@ -82,7 +106,14 @@ export async function entityLayoutsRoutes(app: FastifyInstance): Promise<void> {
   app.delete("/api/entity-layouts/invalid/:kind", {
     schema: {
       tags: ["entity-layouts"],
+      summary: "Clear a corrupted stored layout",
+      description: "Deletes the stored row for any kind string, including ones that are no longer valid kinds.",
       params: invalidKindParams,
+    },
+    config: {
+      docResponses: {
+        204: noContent("Cleared (or there was nothing stored). No body."),
+      },
     },
   }, async (req, reply) => {
     const {

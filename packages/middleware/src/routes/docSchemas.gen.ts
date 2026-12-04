@@ -168,6 +168,84 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "A number custom property value carried on a bookmark."
   },
+  "BookmarkTaxonomyTerm": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string",
+        "description": "Display name, unique among its siblings within the taxonomy."
+      },
+      "slug": {
+        "type": "string",
+        "description": "URL-friendly identifier, unique within the taxonomy."
+      },
+      "parentId": {
+        "type": "string",
+        "nullable": true,
+        "description": "Parent term id, or `null` for a root term."
+      },
+      "taxonomyId": {
+        "type": "string",
+        "description": "The owning taxonomy."
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "slug",
+      "parentId",
+      "taxonomyId"
+    ],
+    "description": "Lightweight shape carried on a bookmark (or other owner) — enough to render, link, and bucket by taxonomy."
+  },
+  "BooleanPredicate": {
+    "oneOf": [
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "value"
+            ]
+          },
+          "value": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "value"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "presence"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "has",
+              "missing"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "mode"
+        ]
+      }
+    ],
+    "description": "Predicate applied to a boolean custom-property value inside a `property` leaf."
+  },
   "BulkBookmarkResult": {
     "type": "object",
     "properties": {
@@ -283,6 +361,28 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "A category groups custom properties and owns each bookmark assigned to it.\nProperties may belong to zero, one, or many categories; each category carries an\noptional Lucide icon shown in the sidebar."
   },
+  "CategoryCondition": {
+    "type": "object",
+    "properties": {
+      "type": {
+        "type": "string",
+        "enum": [
+          "category"
+        ]
+      },
+      "categoryIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "type",
+      "categoryIds"
+    ],
+    "description": "Leaf: the bookmark's category is one of `categoryIds` (empty list never matches)."
+  },
   "CategoryPropertyDefaults": {
     "type": "object",
     "properties": {
@@ -343,6 +443,149 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "value"
     ],
     "description": "A single selectable option in a `choices` custom property."
+  },
+  "ChoicesPredicate": {
+    "oneOf": [
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "includes"
+            ]
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "values"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "presence"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "has",
+              "missing"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "mode"
+        ]
+      }
+    ],
+    "description": "Predicate applied to a `choices` custom-property value inside a `property` leaf:\n- `includes` — the bookmark has at least one of the listed values selected.\n- `presence` — whether any value is selected (`has`) or none is selected (`missing`)."
+  },
+  "ConditionGroup": {
+    "type": "object",
+    "properties": {
+      "type": {
+        "type": "string",
+        "enum": [
+          "group"
+        ]
+      },
+      "combinator": {
+        "type": "string",
+        "enum": [
+          "and",
+          "or"
+        ]
+      },
+      "children": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ConditionNode"
+        }
+      }
+    },
+    "required": [
+      "type",
+      "combinator",
+      "children"
+    ],
+    "description": "Branch: combines its children with `and`/`or`. The only node that nests."
+  },
+  "ConditionMatchField": {
+    "type": "string",
+    "enum": [
+      "url",
+      "title"
+    ],
+    "description": "Which bookmark text field a `match` leaf inspects."
+  },
+  "ConditionMatchOperator": {
+    "type": "string",
+    "enum": [
+      "contains",
+      "regex",
+      "starts_with",
+      "domain"
+    ],
+    "description": "How a `match` leaf's `pattern` is compared to the chosen field:\n- `contains` — field contains the pattern (case-insensitive substring).\n- `starts_with` — field starts with the pattern (case-insensitive).\n- `regex` — pattern is a JavaScript regular expression (case-insensitive); invalid patterns\n  never match.\n- `domain` — the URL's host (leading `www.` stripped) equals the pattern; implies the `url` field."
+  },
+  "ConditionNode": {
+    "oneOf": [
+      {
+        "$ref": "#/components/schemas/ConditionGroup"
+      },
+      {
+        "$ref": "#/components/schemas/MatchCondition"
+      },
+      {
+        "$ref": "#/components/schemas/CategoryCondition"
+      },
+      {
+        "$ref": "#/components/schemas/WebsiteCondition"
+      },
+      {
+        "$ref": "#/components/schemas/TagCondition"
+      },
+      {
+        "$ref": "#/components/schemas/LocationCondition"
+      },
+      {
+        "$ref": "#/components/schemas/YouTubeChannelCondition"
+      },
+      {
+        "$ref": "#/components/schemas/MediaTypeCondition"
+      },
+      {
+        "$ref": "#/components/schemas/GenreMoodCondition"
+      },
+      {
+        "$ref": "#/components/schemas/TaxonomyCondition"
+      },
+      {
+        "$ref": "#/components/schemas/RelationshipTypeCondition"
+      },
+      {
+        "$ref": "#/components/schemas/LanguageUsageCondition"
+      },
+      {
+        "$ref": "#/components/schemas/PropertyCondition"
+      },
+      {
+        "$ref": "#/components/schemas/FillableFieldsCondition"
+      }
+    ],
+    "description": "Any node in a condition tree."
   },
   "CreateGroupInput": {
     "type": "object",
@@ -962,6 +1205,111 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "A user-defined custom property that becomes a dynamic bookmark filter."
   },
+  "DateTimePredicate": {
+    "oneOf": [
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "range"
+            ]
+          },
+          "from": {
+            "type": "string",
+            "nullable": true
+          },
+          "to": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "kind",
+          "from",
+          "to"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "presence"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "has",
+              "missing"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "mode"
+        ]
+      }
+    ],
+    "description": "Predicate applied to a `datetime` custom-property value inside a `property` leaf. Bounds are the\nvalue's canonical string encoding (`\"YYYY-MM-DD\"` / `\"HH:MM\"` / `\"YYYY-MM-DDTHH:MM\"`); `range`\ncompares them lexicographically, which is correct for those encodings. Both bounds are inclusive\nand either may be `null` (open-ended)."
+  },
+  "EntityLayout": {
+    "type": "object",
+    "properties": {
+      "tabs": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/LayoutTab"
+        }
+      }
+    },
+    "required": [
+      "tabs"
+    ],
+    "description": "A full entity layout: ordered tabs, each with ordered sections, each with ordered field keys."
+  },
+  "EntityLayoutRecord": {
+    "type": "object",
+    "properties": {
+      "entityKind": {
+        "$ref": "#/components/schemas/LayoutStorageKind"
+      },
+      "layout": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/EntityLayout"
+          }
+        ],
+        "nullable": true
+      },
+      "updatedAt": {
+        "type": "string"
+      },
+      "invalid": {
+        "type": "boolean",
+        "description": "The stored layout failed structural validation and was resolved to the default in-memory."
+      },
+      "rawLayout": {
+        "description": "Present only when `invalid`: the un-parseable stored value, for operator inspection."
+      },
+      "issues": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Present only when `invalid`: the specific, path-anchored reasons validation failed."
+      }
+    },
+    "required": [
+      "entityKind",
+      "layout",
+      "updatedAt"
+    ],
+    "description": "A stored layout row for one entity kind, as returned by the `entity-layouts` API\n(`GET /api/entity-layouts`, `PUT /api/entity-layouts/:kind`). `layout: null` means no override is\nstored for this kind — the client resolves the kind's code-defined default via `resolveLayout`."
+  },
   "EntityName": {
     "type": "object",
     "properties": {
@@ -1106,28 +1454,28 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "taxonomyEntity.association": {
         "type": "string",
         "enum": [
+          "category",
+          "website",
+          "newsletter",
           "people",
           "groups",
           "locations",
           "tags",
-          "website",
-          "category",
           "mediaType",
-          "youtubeChannel",
-          "newsletter"
+          "youtubeChannel"
         ]
       },
       "taxonomyEntity.field": {
         "type": "string",
         "enum": [
           "name",
+          "language",
           "description",
           "year",
           "socialLink",
           "relation:groups",
           "relation:websites",
-          "relation:youtubeChannels",
-          "language"
+          "relation:youtubeChannels"
         ]
       },
       "taxonomyEntity.socialPlatform": {
@@ -1149,15 +1497,15 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "taxonomyDirect.association": {
         "type": "string",
         "enum": [
+          "category",
+          "website",
+          "newsletter",
           "people",
           "groups",
           "locations",
           "tags",
-          "website",
-          "category",
           "mediaType",
-          "youtubeChannel",
-          "newsletter"
+          "youtubeChannel"
         ]
       },
       "taxonomyDirect.resolve": {
@@ -1269,6 +1617,52 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "overrides"
     ],
     "description": "One group of a website's fill rules. `parentId` nests a group under one parent (max depth 2 —\nenforced client-side); a rule in an inner group inherits both tiers' overrides. Group display order\nis the array position (no `sortOrder`); rule order within a group is the rules-array order."
+  },
+  "FilePredicate": {
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "presence"
+        ]
+      },
+      "mode": {
+        "type": "string",
+        "enum": [
+          "has",
+          "missing"
+        ]
+      }
+    },
+    "required": [
+      "kind",
+      "mode"
+    ],
+    "description": "Predicate applied to an `image`/`file` custom-property value inside a `property` leaf. These values\nare binary blobs, so only their presence can be matched (`has` a file / `missing` a file)."
+  },
+  "FillableFieldsCondition": {
+    "type": "object",
+    "properties": {
+      "type": {
+        "type": "string",
+        "enum": [
+          "fillable-fields"
+        ]
+      },
+      "mode": {
+        "type": "string",
+        "enum": [
+          "has",
+          "missing"
+        ]
+      }
+    },
+    "required": [
+      "type",
+      "mode"
+    ],
+    "description": "Leaf: whether the bookmark has ≥1 field an extension-fill rule could fill (its website has a rule\ntargeting a currently-empty bookmark field). `mode: \"has\"` matches such bookmarks; `\"missing\"`\nmatches those with nothing left to fill. Derived per-bookmark into `ConditionInput.hasFillableFields`."
   },
   "FillExtract": {
     "type": "object",
@@ -1646,15 +2040,15 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
           "association": {
             "type": "string",
             "enum": [
+              "category",
+              "website",
+              "newsletter",
               "people",
               "groups",
               "locations",
               "tags",
-              "website",
-              "category",
               "mediaType",
-              "youtubeChannel",
-              "newsletter"
+              "youtubeChannel"
             ]
           },
           "field": {
@@ -1695,15 +2089,15 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
           "association": {
             "type": "string",
             "enum": [
+              "category",
+              "website",
+              "newsletter",
               "people",
               "groups",
               "locations",
               "tags",
-              "website",
-              "category",
               "mediaType",
-              "youtubeChannel",
-              "newsletter"
+              "youtubeChannel"
             ]
           },
           "resolve": {
@@ -2029,6 +2423,34 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "createdAt"
     ],
     "description": "A node in the Genres & Moods taxonomy tree. `parentId === null` marks a root entry."
+  },
+  "GenreMoodCondition": {
+    "type": "object",
+    "properties": {
+      "type": {
+        "type": "string",
+        "enum": [
+          "genre-mood"
+        ]
+      },
+      "genreMoodIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "cascadeGenreMoodIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "type",
+      "genreMoodIds"
+    ],
+    "description": "Leaf: the bookmark carries one of `genreMoodIds` (any-of; a bookmark can have several Genres &\nMoods). `cascadeGenreMoodIds` is the subset that match their subtree (Genres & Moods are a\n`parentId` tree); **absent = legacy exact match** (no cascade), preserving existing conditions."
   },
   "GenreMoodNode": {
     "type": "object",
@@ -2482,6 +2904,64 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "A single labeled website on an entity. Taxonomy-optional: when the user picks an entry from the\nWebsites taxonomy, `websiteId` is set and `url` is filled from that website; when they type a\nfreeform URL, `websiteId` is `null` and `url` is the typed value. Stored as a jsonb array on each\nURL-bearing entity, mirroring `SocialLink `."
   },
+  "Language": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string",
+        "description": "Display name, e.g. `\"English\"`. Unique."
+      },
+      "isoCode": {
+        "type": "string",
+        "nullable": true,
+        "description": "ISO 639-1 code (e.g. `\"en\"`), when known. `null` for a fully custom language. Unique."
+      },
+      "slug": {
+        "type": "string",
+        "description": "URL-friendly identifier derived from the name (e.g. `\"english\"`). Unique."
+      },
+      "description": {
+        "type": "string",
+        "nullable": true,
+        "description": "Free-text description surfaced on the language's detail page."
+      },
+      "builtIn": {
+        "type": "boolean",
+        "description": "Whether this is a seeded built-in (protected from rename/delete)."
+      },
+      "sortOrder": {
+        "type": "number",
+        "description": "Display ordering weight; lower sorts first."
+      },
+      "isFavorite": {
+        "type": "boolean",
+        "description": "Whether the user has marked this a favorite — shown towards the top of language pickers."
+      },
+      "createdAt": {
+        "type": "string",
+        "description": "ISO-8601 timestamp of when the language was created."
+      },
+      "bookmarkCount": {
+        "type": "number",
+        "description": "Distinct bookmarks with this language (populated by list endpoints)."
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "isoCode",
+      "slug",
+      "description",
+      "builtIn",
+      "sortOrder",
+      "isFavorite",
+      "createdAt"
+    ],
+    "description": "A language in the built-in \"Languages\" taxonomy — flat, no nesting. Classifies what language a\nbookmark's content is in; chosen in the form or auto-detected from the scanned page, ISBN\nprovider, or YouTube metadata (see `ScanResult.languageCode` / `FetchIsbnMetadataResult.language`)."
+  },
   "LanguageUsage": {
     "type": "object",
     "properties": {
@@ -2571,6 +3051,92 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "A language + usage-level association, denormalized for display."
   },
+  "LanguageUsageAssociation": {
+    "type": "object",
+    "properties": {
+      "language": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug"
+        ]
+      },
+      "level": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/LanguageUsageKind"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "kind"
+        ]
+      },
+      "count": {
+        "type": "number",
+        "description": "How many association rows carry this exact language + level pairing."
+      }
+    },
+    "required": [
+      "language",
+      "level",
+      "count"
+    ],
+    "description": "A distinct (language, usage-level) pairing derived from all `language_usages` rows across every\nowner type, with how many associations use it. Powers the Language Usage Levels overview, which\ngroups these pairs by either the level or the language."
+  },
+  "LanguageUsageCondition": {
+    "type": "object",
+    "properties": {
+      "type": {
+        "type": "string",
+        "enum": [
+          "language-usage"
+        ]
+      },
+      "languageIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "usageLevelIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "type",
+      "languageIds",
+      "usageLevelIds"
+    ],
+    "description": "Leaf: the bookmark carries a language usage matching both constraints on a *single* association\nrow — its language is one of `languageIds` (or `languageIds` is empty = any) AND its usage level is\none of `usageLevelIds` (or `usageLevelIds` is empty = any). Matching per-row (not cross-product)\nmeans a bookmark with English/Dub + Spanish/Subtitles does NOT match {English, Subtitles}. Both\nlists empty never matches."
+  },
   "LanguageUsageKind": {
     "type": "string",
     "enum": [
@@ -2578,6 +3144,262 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "proficiency"
     ],
     "description": "Which group a usage level belongs to — content availability vs. a person's proficiency."
+  },
+  "LanguageUsageLevel": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "slug": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string",
+        "nullable": true,
+        "description": "Free-text description surfaced alongside the level."
+      },
+      "kind": {
+        "$ref": "#/components/schemas/LanguageUsageKind"
+      },
+      "builtIn": {
+        "type": "boolean",
+        "description": "Seeded built-ins can't be renamed or deleted; users may add custom ones."
+      },
+      "hidden": {
+        "type": "boolean",
+        "description": "Hidden from pickers/facets while still resolvable by existing usages and identity code."
+      },
+      "sortOrder": {
+        "type": "number"
+      },
+      "createdAt": {
+        "type": "string"
+      },
+      "usageCount": {
+        "type": "number",
+        "description": "How many associations currently reference this level. Computed server-side."
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "slug",
+      "description",
+      "kind",
+      "builtIn",
+      "hidden",
+      "sortOrder",
+      "createdAt",
+      "usageCount"
+    ],
+    "description": "A user-managed usage-level vocabulary entry."
+  },
+  "LayoutSection": {
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "columns": {
+        "type": "number"
+      },
+      "visibleIf": {
+        "$ref": "#/components/schemas/ConditionGroup"
+      },
+      "fields": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "key",
+      "fields"
+    ],
+    "description": "One field row within a section. `key` is a stable machine slug (identity for merge/diff\npurposes, never shown to the user); `title` is an optional user-editable display title (absent =\nuntitled section); `description` is an optional user-editable blurb shown under the title on the\nView/Edit pages; `fields` are field keys (from the entity's field registry, see #1159) in\nrender order. `columns` is the section's column count (1–4; absent = 1 = a full-width stack) —\nfields render at `1/columns` width and overflow wraps to the next line, honored identically in\nthe editor preview and on the real View/Edit pages (#1220).\n\n`visibleIf` is an optional condition tree gating the whole section on the rendered entity's own\ndata: when set, the section (and, if it leaves a tab with no visible sections, the tab) is hidden\nfor entities that don't match. Evaluated with the shared `evaluateConditions` — only bookmarks\ncarry a `ConditionInput` projection today, so it is authored/evaluated for the `\"bookmark\"` kind;\nother kinds leave it unset. An absent or empty tree means \"always visible\"."
+  },
+  "LayoutStorageKind": {
+    "oneOf": [
+      {
+        "type": "string",
+        "enum": [
+          "category"
+        ]
+      },
+      {
+        "type": "string",
+        "enum": [
+          "tag"
+        ]
+      },
+      {
+        "type": "string",
+        "enum": [
+          "website"
+        ]
+      },
+      {
+        "type": "string",
+        "enum": [
+          "media-type"
+        ]
+      },
+      {
+        "type": "string",
+        "enum": [
+          "genre-mood"
+        ]
+      },
+      {
+        "type": "string",
+        "enum": [
+          "language"
+        ]
+      },
+      {
+        "type": "string",
+        "enum": [
+          "location"
+        ]
+      },
+      {
+        "type": "string",
+        "enum": [
+          "place-type"
+        ]
+      },
+      {
+        "type": "string",
+        "enum": [
+          "location-relation"
+        ]
+      },
+      {
+        "type": "string",
+        "enum": [
+          "youtube-channel"
+        ]
+      },
+      {
+        "type": "string",
+        "enum": [
+          "newsletter"
+        ]
+      },
+      {
+        "type": "string",
+        "enum": [
+          "person"
+        ]
+      },
+      {
+        "type": "string",
+        "enum": [
+          "group"
+        ]
+      },
+      {
+        "type": "string",
+        "enum": [
+          "group-type"
+        ]
+      },
+      {
+        "type": "string",
+        "enum": [
+          "relationship-type"
+        ]
+      },
+      {
+        "type": "string",
+        "enum": [
+          "custom-property"
+        ]
+      },
+      {
+        "type": "string",
+        "enum": [
+          "autofill"
+        ]
+      },
+      {
+        "type": "string",
+        "enum": [
+          "import-rule"
+        ]
+      },
+      {
+        "type": "string",
+        "enum": [
+          "saved-filter"
+        ]
+      },
+      {
+        "type": "string",
+        "enum": [
+          "bookmark"
+        ]
+      },
+      {
+        "type": "string",
+        "enum": [
+          "taxonomy-term"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "length": {
+            "type": "number",
+            "description": "Returns the length of a String object."
+          }
+        },
+        "required": [
+          "length"
+        ]
+      }
+    ],
+    "description": "The key an `entity_layouts` row is stored under. Usually a `LayoutableEntityKind`, but a\nuser-configurable taxonomy that opted into a custom term-page layout stores under a **runtime\nstring key** `taxonomy:<id>` (see `taxonomyTermLayoutKind` in `taxonomies.ts`). Kept as a widened\nstring (with the union preserved for autocomplete) so the persistence seam accepts both without\nper-taxonomy union members. The `entity_layouts.entity_kind` DB column is `text`, so this is purely\na compile-time convenience."
+  },
+  "LayoutTab": {
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string"
+      },
+      "label": {
+        "type": "string"
+      },
+      "icon": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "sections": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/LayoutSection"
+        }
+      }
+    },
+    "required": [
+      "key",
+      "label",
+      "sections"
+    ],
+    "description": "One tab of an `EntityLayout`. `icon` is a serialized icon name (not a component — a\nuser-created tab must be jsonb-serializable; the field registry's icon is a real component,\nresolved from this name at render time). `description` is an optional user-editable blurb shown\nat the top of the tab body on the View/Edit pages."
   },
   "Location": {
     "type": "object",
@@ -2817,6 +3639,34 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "coordinates"
     ],
     "description": "A simplified GeoJSON boundary geometry for a location (an administrative area outline fetched from\nOpenStreetMap Nominatim). Only area geometries are kept — a point-only place leaves `boundary`\nnull and renders as a pin. Stored verbatim and handed to Leaflet's GeoJSON layer for rendering."
+  },
+  "LocationCondition": {
+    "type": "object",
+    "properties": {
+      "type": {
+        "type": "string",
+        "enum": [
+          "location"
+        ]
+      },
+      "locationIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "cascadeLocationIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "type",
+      "locationIds"
+    ],
+    "description": "Leaf: the bookmark carries one of `locationIds`. Cascade (a selected parent also matches its\ndescendants) is applied at EVALUATION time, so `locationIds` stores exactly what the user picked.\n`cascadeLocationIds` mirrors `TagCondition.cascadeTagIds` (absent = legacy always-cascade)."
   },
   "LocationLookupAncestor": {
     "type": "object",
@@ -3185,6 +4035,33 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "A relation a location's bookmarks express toward it, with its sort weight — derived server-side from\nthe distinct `bookmark_locations.location_relation_id` values across the location's own bookmarks.\nUsed to group/sort the Locations listing by \"Location Relation\"."
   },
+  "MatchCondition": {
+    "type": "object",
+    "properties": {
+      "type": {
+        "type": "string",
+        "enum": [
+          "match"
+        ]
+      },
+      "field": {
+        "$ref": "#/components/schemas/ConditionMatchField"
+      },
+      "operator": {
+        "$ref": "#/components/schemas/ConditionMatchOperator"
+      },
+      "pattern": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "type",
+      "field",
+      "operator",
+      "pattern"
+    ],
+    "description": "Leaf: text match against the bookmark's url/title."
+  },
   "MediaType": {
     "type": "object",
     "properties": {
@@ -3263,6 +4140,34 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "createdAt"
     ],
     "description": "A media type in the built-in \"Media Types\" taxonomy (Video, Article, Podcast, …). Classifies what\na bookmark is; chosen in the form or auto-set from fetched metadata. Built-ins can't be\nrenamed/deleted; users may add their own."
+  },
+  "MediaTypeCondition": {
+    "type": "object",
+    "properties": {
+      "type": {
+        "type": "string",
+        "enum": [
+          "media-type"
+        ]
+      },
+      "mediaTypeIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "cascadeMediaTypeIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "type",
+      "mediaTypeIds"
+    ],
+    "description": "Leaf: the bookmark's media type is one of `mediaTypeIds`. An empty list never matches.\n`cascadeMediaTypeIds` is the subset that match their subtree (media types are a `parentId` tree);\n**absent = legacy exact match** (no cascade), preserving existing conditions."
   },
   "MediaTypeNode": {
     "type": "object",
@@ -3438,6 +4343,57 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "icon"
     ],
     "description": "Lightweight category shape embedded on a newsletter."
+  },
+  "NumberPredicate": {
+    "oneOf": [
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "range"
+            ]
+          },
+          "min": {
+            "type": "number",
+            "nullable": true
+          },
+          "max": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "kind",
+          "min",
+          "max"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "presence"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "has",
+              "missing"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "mode"
+        ]
+      }
+    ],
+    "description": "Predicate applied to a number/calculate custom-property value inside a `property` leaf."
   },
   "PathMatch": {
     "type": "object",
@@ -3624,6 +4580,156 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "locationCount"
     ]
   },
+  "PropertyCondition": {
+    "type": "object",
+    "properties": {
+      "type": {
+        "type": "string",
+        "enum": [
+          "property"
+        ]
+      },
+      "propertyId": {
+        "type": "string"
+      },
+      "predicate": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "valueKind": {
+                "type": "string",
+                "enum": [
+                  "number"
+                ]
+              },
+              "predicate": {
+                "$ref": "#/components/schemas/NumberPredicate"
+              }
+            },
+            "required": [
+              "valueKind",
+              "predicate"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "valueKind": {
+                "type": "string",
+                "enum": [
+                  "boolean"
+                ]
+              },
+              "predicate": {
+                "$ref": "#/components/schemas/BooleanPredicate"
+              }
+            },
+            "required": [
+              "valueKind",
+              "predicate"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "valueKind": {
+                "type": "string",
+                "enum": [
+                  "datetime"
+                ]
+              },
+              "predicate": {
+                "$ref": "#/components/schemas/DateTimePredicate"
+              }
+            },
+            "required": [
+              "valueKind",
+              "predicate"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "valueKind": {
+                "type": "string",
+                "enum": [
+                  "file"
+                ]
+              },
+              "predicate": {
+                "$ref": "#/components/schemas/FilePredicate"
+              }
+            },
+            "required": [
+              "valueKind",
+              "predicate"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "valueKind": {
+                "type": "string",
+                "enum": [
+                  "choices"
+                ]
+              },
+              "predicate": {
+                "$ref": "#/components/schemas/ChoicesPredicate"
+              }
+            },
+            "required": [
+              "valueKind",
+              "predicate"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "valueKind": {
+                "type": "string",
+                "enum": [
+                  "sections"
+                ]
+              },
+              "predicate": {
+                "$ref": "#/components/schemas/SectionsPredicate"
+              }
+            },
+            "required": [
+              "valueKind",
+              "predicate"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "valueKind": {
+                "type": "string",
+                "enum": [
+                  "text"
+                ]
+              },
+              "predicate": {
+                "$ref": "#/components/schemas/TextPredicate"
+              }
+            },
+            "required": [
+              "valueKind",
+              "predicate"
+            ]
+          }
+        ]
+      }
+    },
+    "required": [
+      "type",
+      "propertyId",
+      "predicate"
+    ],
+    "description": "Leaf: a predicate on a single custom property's value."
+  },
   "RatingCategoryLabels": {
     "type": "object",
     "additionalProperties": {
@@ -3786,6 +4892,28 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "A relationship type in the \"Relationship Types\" taxonomy (Similar, Parent/child, Opposite, …).\nClassifies how two bookmarks relate. `directional` types (e.g. Parent/child) encode a from→to\ndirection (bookmark A is the parent/source, bookmark B is the child/target); symmetric types\n(Similar, Opposite) read the same from either side. Built-ins can't be renamed/deleted; users may\nadd their own."
   },
+  "RelationshipTypeCondition": {
+    "type": "object",
+    "properties": {
+      "type": {
+        "type": "string",
+        "enum": [
+          "relationship-type"
+        ]
+      },
+      "relationshipTypeIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "type",
+      "relationshipTypeIds"
+    ],
+    "description": "Leaf: the bookmark participates in a relationship whose type is one of `relationshipTypeIds`\n(regardless of direction or the other bookmark). An empty list never matches."
+  },
   "SectionNamePart": {
     "type": "object",
     "properties": {
@@ -3898,6 +5026,78 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       }
     },
     "description": "The scraping-layout sub-fields of a `sections` target, bundled into one overridable unit. These\ngrouping fields are mutually constrained (the engine's precedence in `cleanSectionsTarget`), so a\ngroup overrides them together rather than piecemeal."
+  },
+  "SectionsPredicate": {
+    "oneOf": [
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "presence"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "has",
+              "missing"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "mode"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "sectionType"
+            ]
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "name",
+                "url",
+                "page",
+                "timestamp"
+              ]
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "types"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "exhaustive"
+            ]
+          },
+          "value": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "value"
+        ]
+      }
+    ],
+    "description": "Predicate applied to a `sections` custom-property value inside a `property` leaf:\n- `presence` — whether any sections exist (`has`) or none (`missing`).\n- `sectionType` — at least one section has one of the listed types.\n- `exhaustive` — the exhaustive flag equals `value`."
   },
   "SetLocationAncestorsInput": {
     "type": "object",
@@ -4039,6 +5239,34 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "A tag node in the hierarchical taxonomy. `parentId === null` marks a root tag."
   },
+  "TagCondition": {
+    "type": "object",
+    "properties": {
+      "type": {
+        "type": "string",
+        "enum": [
+          "tag"
+        ]
+      },
+      "tagIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "cascadeTagIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "type",
+      "tagIds"
+    ],
+    "description": "Leaf: the bookmark carries one of `tagIds`. Cascade (a selected parent also matches its\ndescendants) is applied at EVALUATION time, so `tagIds` stores exactly what the user picked.\n\n`cascadeTagIds` is the subset of `tagIds` that match their whole subtree (the per-item \"cascade\"\ncheckbox). **Absent = legacy**: reproduces the old always-cascade behavior (every selected id\ncascades), so existing saved conditions are unchanged. A newly-selected parent defaults to exact\n(not in this set)."
+  },
   "TagNode": {
     "type": "object",
     "properties": {
@@ -4142,6 +5370,118 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "Outcome of applying a reparent plan: tags created, tags moved, and ids/temps that resolved to nothing."
   },
+  "Taxonomy": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string",
+        "description": "Display name (e.g. \"Genres & Moods\")."
+      },
+      "slug": {
+        "type": "string",
+        "description": "URL-friendly identifier; unique across all taxonomies; owns `/taxonomies/<slug>`."
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "hierarchical": {
+        "type": "boolean",
+        "description": "True = a `parentId` term tree (Hierarchy tab, tree combobox); false = a flat vocabulary."
+      },
+      "singleValue": {
+        "type": "boolean",
+        "description": "True = at most one term per bookmark (single combobox); false = many (multi combobox)."
+      },
+      "builtIn": {
+        "type": "boolean",
+        "description": "Seeded built-in (non-renamable / non-deletable, but hideable + demotable)."
+      },
+      "hidden": {
+        "type": "boolean",
+        "nullable": true,
+        "description": "Hidden from pickers/facets/sidebar while staying resolvable (null = false)."
+      },
+      "icon": {
+        "type": "string",
+        "nullable": true,
+        "description": "Serialized `lucide-react` icon name, resolved to a component at render time via `lib/icons`."
+      },
+      "showInSidebar": {
+        "type": "boolean",
+        "description": "Whether this taxonomy shows as its own sidebar item."
+      },
+      "customLayout": {
+        "type": "boolean",
+        "nullable": true,
+        "description": "When true, this taxonomy's term View/Edit pages use their **own** stored page layout (keyed by\n`taxonomyTermLayoutKind`) instead of the shared generic `taxonomy-term` layout. Null =\nfalse = shared layout."
+      },
+      "sortOrder": {
+        "type": "number",
+        "description": "Sort order among taxonomies in the sidebar / management list."
+      },
+      "createdAt": {
+        "type": "string"
+      },
+      "termCount": {
+        "type": "number",
+        "description": "Distinct top-level term count (populated by list endpoints)."
+      },
+      "bookmarkCount": {
+        "type": "number",
+        "description": "Distinct bookmarks carrying any term of this taxonomy (populated by list endpoints)."
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "slug",
+      "description",
+      "hierarchical",
+      "singleValue",
+      "builtIn",
+      "icon",
+      "showInSidebar",
+      "sortOrder",
+      "createdAt"
+    ],
+    "description": "A user-configurable taxonomy definition. `hierarchical` chooses a tree vs a flat vocabulary;\n`singleValue` chooses one-term-per-bookmark vs many. `builtIn` rows (seeded, e.g. Genres & Moods)\ncan't be renamed/deleted but can be hidden and demoted to Tags."
+  },
+  "TaxonomyCondition": {
+    "type": "object",
+    "properties": {
+      "type": {
+        "type": "string",
+        "enum": [
+          "taxonomy"
+        ]
+      },
+      "taxonomyId": {
+        "type": "string"
+      },
+      "termIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "cascadeTermIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "type",
+      "taxonomyId",
+      "termIds"
+    ],
+    "description": "Leaf: the bookmark carries one of `termIds` (any-of) from the user-configurable taxonomy\n`taxonomyId`. `cascadeTermIds` is the subset that match their subtree (a hierarchical taxonomy is a\n`parentId` tree); **absent = exact match** (no cascade). `taxonomyId` scopes the editor's term\nchoices; evaluation matches the flat term-id set (term ids are globally unique). The generic\nsuccessor to `GenreMoodCondition`."
+  },
   "TaxonomyDirectFieldKey": {
     "type": "string",
     "enum": [
@@ -4157,15 +5497,144 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     "type": "string",
     "enum": [
       "name",
+      "language",
       "description",
       "year",
       "socialLink",
       "relation:groups",
       "relation:websites",
-      "relation:youtubeChannels",
-      "language"
+      "relation:youtubeChannels"
     ],
     "description": "The write-selector carried on a `taxonomyEntity` target's `field`: a scalar field, a relation\n(`relation:<key>`), or the language write (`\"language\"`). The `relation:` prefix avoids collision\nwith scalar keys, so every consumer can cheaply branch on `field.startsWith(\"relation:\")` /\n`field === \"language\"`."
+  },
+  "TaxonomyTerm": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "isFavorite": {
+        "type": "boolean",
+        "description": "User-starred favorite."
+      },
+      "taxonomyId": {
+        "type": "string",
+        "description": "The owning taxonomy."
+      },
+      "name": {
+        "type": "string",
+        "description": "Display name, unique among its siblings within the taxonomy."
+      },
+      "names": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/EntityName"
+        },
+        "description": "Multilingual names, each labelled by language; the `isPrimary` row mirrors `name`."
+      },
+      "slug": {
+        "type": "string",
+        "description": "URL-friendly identifier, unique within the taxonomy."
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "parentId": {
+        "type": "string",
+        "nullable": true,
+        "description": "Parent term id, or `null` for a root term."
+      },
+      "createdAt": {
+        "type": "string"
+      },
+      "bookmarkCount": {
+        "type": "number",
+        "description": "Distinct bookmarks carrying this term or any descendant (populated by list endpoints)."
+      },
+      "ownBookmarkCount": {
+        "type": "number",
+        "description": "Distinct bookmarks carrying this term but none of its descendants (the \"No Child\" bucket)."
+      }
+    },
+    "required": [
+      "id",
+      "taxonomyId",
+      "name",
+      "slug",
+      "description",
+      "parentId",
+      "createdAt"
+    ],
+    "description": "A term within a taxonomy. `parentId === null` marks a root term (always so for a flat taxonomy)."
+  },
+  "TaxonomyTermNode": {
+    "type": "object",
+    "properties": {
+      "children": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/TaxonomyTermNode"
+        }
+      },
+      "id": {
+        "type": "string"
+      },
+      "isFavorite": {
+        "type": "boolean",
+        "description": "User-starred favorite."
+      },
+      "taxonomyId": {
+        "type": "string",
+        "description": "The owning taxonomy."
+      },
+      "name": {
+        "type": "string",
+        "description": "Display name, unique among its siblings within the taxonomy."
+      },
+      "names": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/EntityName"
+        },
+        "description": "Multilingual names, each labelled by language; the `isPrimary` row mirrors `name`."
+      },
+      "slug": {
+        "type": "string",
+        "description": "URL-friendly identifier, unique within the taxonomy."
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "parentId": {
+        "type": "string",
+        "nullable": true,
+        "description": "Parent term id, or `null` for a root term."
+      },
+      "createdAt": {
+        "type": "string"
+      },
+      "bookmarkCount": {
+        "type": "number",
+        "description": "Distinct bookmarks carrying this term or any descendant (populated by list endpoints)."
+      },
+      "ownBookmarkCount": {
+        "type": "number",
+        "description": "Distinct bookmarks carrying this term but none of its descendants (the \"No Child\" bucket)."
+      }
+    },
+    "required": [
+      "children",
+      "id",
+      "taxonomyId",
+      "name",
+      "slug",
+      "description",
+      "parentId",
+      "createdAt"
+    ],
+    "description": "A taxonomy term with its children populated — used to render the term tree."
   },
   "TextMatch": {
     "type": "object",
@@ -4190,6 +5659,89 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "value"
     ],
     "description": "Text-matching mode shared by the text-based `FillFilter` variants."
+  },
+  "TextPredicate": {
+    "oneOf": [
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "presence"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "has",
+              "missing"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "mode"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "contains"
+            ]
+          },
+          "pattern": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "pattern"
+        ]
+      }
+    ],
+    "description": "Predicate applied to a `text` custom-property value inside a `property` leaf:\n- `presence` — whether a non-empty value is stored (`has`) or none/empty (`missing`).\n- `contains` — value contains the given pattern (case-insensitive)."
+  },
+  "TranslationSource": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "slug": {
+        "type": "string"
+      },
+      "builtIn": {
+        "type": "boolean",
+        "description": "Seeded built-ins can't be renamed or deleted; users may add custom ones."
+      },
+      "sortOrder": {
+        "type": "number"
+      },
+      "createdAt": {
+        "type": "string"
+      },
+      "usageCount": {
+        "type": "number",
+        "description": "How many language-usage associations currently reference this source. Computed server-side."
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "slug",
+      "builtIn",
+      "sortOrder",
+      "createdAt",
+      "usageCount"
+    ],
+    "description": "A user-managed translation-source vocabulary entry."
   },
   "UpdatePersonInput": {
     "type": "object",
@@ -4612,6 +6164,28 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "extensionFillRuleGroups",
       "scanObservations"
     ]
+  },
+  "WebsiteCondition": {
+    "type": "object",
+    "properties": {
+      "type": {
+        "type": "string",
+        "enum": [
+          "website"
+        ]
+      },
+      "domains": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "type",
+      "domains"
+    ],
+    "description": "Leaf: the bookmark's host (its URL's hostname with a leading `www.` stripped) is one of\n`domains`. Domains are stored normalized (lowercase, no `www.`); an empty list never matches.\nThis is the dedicated \"Website\" filter — it supersedes the legacy `match` leaf's `domain`\noperator, which is retained only so older stored trees still evaluate."
   },
   "WebsiteExtensionFillRule": {
     "type": "object",
@@ -5076,5 +6650,27 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "icon"
     ],
     "description": "Lightweight category shape embedded on a YouTube channel."
+  },
+  "YouTubeChannelCondition": {
+    "type": "object",
+    "properties": {
+      "type": {
+        "type": "string",
+        "enum": [
+          "youtube-channel"
+        ]
+      },
+      "channelIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "type",
+      "channelIds"
+    ],
+    "description": "Leaf: the bookmark is linked to one of `channelIds`. An empty list never matches."
   }
 };
