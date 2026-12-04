@@ -34,6 +34,7 @@ import { registerBookmarkImageRoutes } from "./bookmarkImageRoutes";
 import { registerBookmarkPropertyFileRoutes } from "./bookmarkPropertyFileRoutes";
 import { registerBookmarkValueRoutes } from "./bookmarkValueRoutes";
 import { getBookmarkDocs, patchBookmarkDocs } from "./bookmarkDocsSchema";
+import { serveDocs } from "./bookmarkImageDocs";
 import { bookmarkImageParams, bookmarkParams } from "./bookmarkParamsSchema";
 import {
   bulkIdsBody,
@@ -591,8 +592,11 @@ function registerBookmarkRelationshipRoutes(app: FastifyInstance): void {
   app.get("/api/bookmarks/:id/image", {
     schema: {
       tags: ["images"],
+      summary: "Get a bookmark's main image",
+      description: "Streams the main image bytes. Image URLs on a bookmark already point here.",
       params: bookmarkParams,
     },
+    config: serveDocs("image"),
   }, async (req, reply) => {
     const {
       id,
@@ -612,8 +616,10 @@ function registerBookmarkRelationshipRoutes(app: FastifyInstance): void {
   app.get("/api/bookmarks/:id/images/:imageId", {
     schema: {
       tags: ["images"],
+      summary: "Get one of a bookmark's images",
       params: bookmarkImageParams,
     },
+    config: serveDocs("image"),
   }, async (req, reply) => {
     const {
       id, imageId,
@@ -634,8 +640,10 @@ function registerBookmarkRelationshipRoutes(app: FastifyInstance): void {
   app.get("/api/bookmarks/:id/screenshot", {
     schema: {
       tags: ["images"],
+      summary: "Get a bookmark's screenshot",
       params: bookmarkParams,
     },
+    config: serveDocs("screenshot"),
   }, async (req, reply) => {
     const {
       id,
@@ -654,7 +662,19 @@ function registerBookmarkRelationshipRoutes(app: FastifyInstance): void {
   app.get("/api/bookmarks/:id/reel-archive", {
     schema: {
       tags: ["images"],
+      summary: "Get a bookmark's archived reel video",
+      description: "Streams the video. Supports HTTP `Range` requests (206 Partial Content) for seeking.",
       params: bookmarkParams,
+    },
+    config: {
+      docResponses: {
+        ...serveDocs("reel video").docResponses,
+        206: {
+          description: "The requested byte range, with `Content-Range`.",
+          type: "string",
+          format: "binary",
+        },
+      },
     },
   }, async (req, reply) => {
     const {

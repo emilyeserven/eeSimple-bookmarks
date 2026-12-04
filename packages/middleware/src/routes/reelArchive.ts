@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { getReelArchiveJob, listActiveReelArchiveJobs } from "@/services/reelArchive";
 import { NotFoundError } from "@/utils/errors";
+import { invalidId, listOf, notFound, typeRef } from "@/routes/docResponses";
 
 /**
  * Reel-archive job status, mounted under `/api`. Mirrors `GET /api/imports/active`: the header
@@ -13,6 +14,13 @@ export async function reelArchiveRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/reel-archive/active", {
     schema: {
       tags: ["images"],
+      summary: "List reel archive jobs in progress",
+      description: "Jobs that are queued or processing. A finished job drops out of this list; read it by id.",
+    },
+    config: {
+      docResponses: {
+        200: listOf("ActiveReelArchiveJob", "The jobs in flight."),
+      },
     },
   }, () => listActiveReelArchiveJobs());
 
@@ -20,6 +28,7 @@ export async function reelArchiveRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/reel-archive/:id", {
     schema: {
       tags: ["images"],
+      summary: "Get a reel archive job",
       params: {
         type: "object",
         required: ["id"],
@@ -29,6 +38,13 @@ export async function reelArchiveRoutes(app: FastifyInstance): Promise<void> {
             format: "uuid",
           },
         },
+      },
+    },
+    config: {
+      docResponses: {
+        200: typeRef("ReelArchiveJob", "The job; `errorReason` is set when it failed."),
+        400: invalidId,
+        404: notFound("Reel archive job"),
       },
     },
   }, async (req) => {

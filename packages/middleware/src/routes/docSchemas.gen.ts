@@ -4,6 +4,50 @@
 
 /** OpenAPI component schemas for the wire types the route docs reference (see `routes/docResponses.ts`). */
 export const docSchemas: Record<string, Record<string, unknown>> = {
+  "ActiveReelArchiveJob": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "bookmarkId": {
+        "type": "string",
+        "description": "The bookmark whose reel is being archived."
+      },
+      "bookmarkTitle": {
+        "type": "string",
+        "description": "The bookmark's title, for the progress popover and completion toast."
+      },
+      "status": {
+        "$ref": "#/components/schemas/ReelArchiveJobStatus"
+      }
+    },
+    "required": [
+      "id",
+      "bookmarkId",
+      "bookmarkTitle",
+      "status"
+    ],
+    "description": "A queued/in-flight reel-archive job as surfaced by `GET /api/reel-archive/active` — the minimal\nshape the header progress indicator needs. Dropped from the list once it reaches\n`complete`/`failed`."
+  },
+  "AttachOrphanInput": {
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string",
+        "description": "Object-storage key of the orphan (must be currently unlinked in the manifest)."
+      },
+      "bookmarkId": {
+        "type": "string",
+        "description": "Id of the bookmark to attach the image to."
+      }
+    },
+    "required": [
+      "key",
+      "bookmarkId"
+    ],
+    "description": "Payload for attaching an orphaned object to an existing bookmark."
+  },
   "AutoFetchJobStatus": {
     "oneOf": [
       {
@@ -66,6 +110,239 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       }
     ],
     "description": "Live status of the in-progress (or just-completed) background image auto-fetch job."
+  },
+  "AutofillApplyInput": {
+    "type": "object",
+    "properties": {
+      "bookmarkIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Bookmark ids to apply the rule to. Server re-validates conditions; non-matching ids are skipped."
+      }
+    },
+    "required": [
+      "bookmarkIds"
+    ],
+    "description": "Body for `POST /api/autofill-rules/:id/backfill/apply`."
+  },
+  "AutofillApplyResult": {
+    "type": "object",
+    "properties": {
+      "applied": {
+        "type": "number",
+        "description": "How many bookmarks were actually updated."
+      },
+      "skipped": {
+        "type": "number",
+        "description": "How many were skipped (didn't match conditions or already up to date)."
+      }
+    },
+    "required": [
+      "applied",
+      "skipped"
+    ],
+    "description": "Result of applying an autofill rule's prefill to a set of bookmarks."
+  },
+  "AutofillBackfillEntry": {
+    "type": "object",
+    "properties": {
+      "bookmark": {
+        "$ref": "#/components/schemas/Bookmark"
+      },
+      "needsBackfill": {
+        "type": "boolean",
+        "description": "True if applying the rule would change at least one field on this bookmark."
+      },
+      "isExempt": {
+        "type": "boolean",
+        "description": "True if the user has explicitly opted this bookmark out of backfill for this rule."
+      }
+    },
+    "required": [
+      "bookmark",
+      "needsBackfill",
+      "isExempt"
+    ],
+    "description": "A single bookmark in an autofill backfill list, with whether applying the rule would change it."
+  },
+  "AutofillBackfillResult": {
+    "type": "object",
+    "properties": {
+      "entries": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/AutofillBackfillEntry"
+        }
+      }
+    },
+    "required": [
+      "entries"
+    ],
+    "description": "Result of `GET /api/autofill-rules/:id/backfill` — all matching bookmarks with backfill status."
+  },
+  "AutofillPreviewEntry": {
+    "type": "object",
+    "properties": {
+      "bookmark": {
+        "$ref": "#/components/schemas/Bookmark"
+      },
+      "matches": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "bookmark",
+      "matches"
+    ],
+    "description": "A single bookmark in an autofill preview, with whether it satisfies the previewed conditions."
+  },
+  "AutofillPreviewInput": {
+    "type": "object",
+    "properties": {
+      "conditions": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ConditionGroup"
+          }
+        ],
+        "description": "The condition tree to test against existing bookmarks."
+      },
+      "query": {
+        "type": "string",
+        "description": "Optional case-insensitive narrowing on bookmark title/url. When set, the result lists the\nmatching candidates (whether or not they satisfy `conditions`) so the caller can show\nmatch/no-match for a named bookmark; when omitted, only bookmarks that satisfy `conditions`\nare returned."
+      },
+      "limit": {
+        "type": "number",
+        "description": "Maximum number of entries to return (default 5)."
+      }
+    },
+    "required": [
+      "conditions"
+    ],
+    "description": "Request body for previewing which existing bookmarks a condition tree would match. The match is\nevaluated server-side with the same `evaluateConditions` predicate the autofill engine uses."
+  },
+  "AutofillPreviewResult": {
+    "type": "object",
+    "properties": {
+      "entries": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/AutofillPreviewEntry"
+        }
+      }
+    },
+    "required": [
+      "entries"
+    ],
+    "description": "Result of an autofill preview."
+  },
+  "AutofillRule": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string",
+        "description": "Friendly label shown in the settings list."
+      },
+      "slug": {
+        "type": "string",
+        "description": "URL-friendly identifier derived from the name (e.g. `\"github-recipes\"` from `\"GitHub Recipes\"`). Unique."
+      },
+      "description": {
+        "type": "string",
+        "nullable": true,
+        "description": "Optional free-form description."
+      },
+      "conditions": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ConditionGroup"
+          }
+        ],
+        "description": "The match predicate tree describing when this rule applies."
+      },
+      "setCategoryId": {
+        "type": "string",
+        "nullable": true,
+        "description": "Category to assign, or `null` to leave the category unchanged."
+      },
+      "setMediaTypeId": {
+        "type": "string",
+        "nullable": true,
+        "description": "Media type to assign, or `null` to leave the media type unchanged."
+      },
+      "tagIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Tag ids to apply, drawn from the taxonomy."
+      },
+      "locationIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Location ids to apply, drawn from the Locations taxonomy."
+      },
+      "numberValues": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/BookmarkNumberValue"
+        },
+        "description": "Number custom-property values to apply."
+      },
+      "booleanValues": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/BookmarkBooleanValue"
+        },
+        "description": "Boolean custom-property values to apply."
+      },
+      "dateTimeValues": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/BookmarkDateTimeValue"
+        },
+        "description": "Date/time custom-property values to apply."
+      },
+      "sortOrder": {
+        "type": "number",
+        "description": "Lower sorts first; later (higher) rules win for single-valued targets when several match."
+      },
+      "isFavorite": {
+        "type": "boolean",
+        "description": "User-starred favorite."
+      },
+      "createdAt": {
+        "type": "string"
+      },
+      "matchCount": {
+        "type": "number",
+        "description": "Existing bookmarks currently matched by this rule's conditions (populated by the list endpoint)."
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "slug",
+      "description",
+      "conditions",
+      "setCategoryId",
+      "setMediaTypeId",
+      "tagIds",
+      "locationIds",
+      "numberValues",
+      "booleanValues",
+      "dateTimeValues",
+      "sortOrder",
+      "createdAt"
+    ],
+    "description": "A rule that prefills the Add-Bookmark form: when a bookmark matches the rule's `conditions`,\nthe rule's category, tags, and custom-property values are suggested in the form."
   },
   "Bookmark": {
     "type": "object",
@@ -729,6 +1006,15 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "sortOrder"
     ],
     "description": "The image attached to a bookmark. The bytes live in object storage; this carries only what the\nUI needs to render it. `url` points at the API serving endpoint (it embeds a `?v=` version param\nso a replaced image busts the browser cache)."
+  },
+  "BookmarkImageVisibility": {
+    "type": "string",
+    "enum": [
+      "shown",
+      "image-only",
+      "off"
+    ],
+    "description": "Bookmark image visibility on a listing/section: full card, image-only, or no image."
   },
   "BookmarkImport": {
     "type": "object",
@@ -1913,6 +2199,365 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "Per-item outcome of a bulk URL rewrite."
   },
+  "CardDisplayConfig": {
+    "type": "object",
+    "properties": {
+      "sections": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CardDisplaySection"
+        }
+      },
+      "imageCorners": {
+        "$ref": "#/components/schemas/CardImageCorners"
+      },
+      "imageMode": {
+        "type": "string"
+      },
+      "imageVisibility": {
+        "$ref": "#/components/schemas/BookmarkImageVisibility"
+      },
+      "imageLayout": {
+        "$ref": "#/components/schemas/HomepageSectionImageLayout"
+      },
+      "hideWebsiteForYouTube": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "sections",
+      "imageCorners",
+      "imageMode",
+      "imageVisibility",
+      "imageLayout",
+      "hideWebsiteForYouTube"
+    ],
+    "description": "The single card-display configuration governing every listing card. Replaces the historical\nmulti-rule card-display-rule model: dynamic card-body `CardDisplaySection`s (each with its own\nform/layout/visibility) plus the four fixed image-corner overlays and the image presentation\nattributes. Resolved entirely client-side at render time."
+  },
+  "CardDisplaySection": {
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string",
+        "description": "Stable machine slug — render/merge identity (never shown; `title` is the editor label)."
+      },
+      "title": {
+        "type": "string",
+        "description": "User-editable section name shown only in the editor."
+      },
+      "visibleIf": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ConditionGroup"
+          }
+        ],
+        "description": "Per-bookmark visibility gate; absent or an empty group = always visible."
+      },
+      "form": {
+        "$ref": "#/components/schemas/CardSectionForm"
+      },
+      "layout": {
+        "$ref": "#/components/schemas/CardZoneLayout"
+      },
+      "fields": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CardFieldPlacement"
+        }
+      }
+    },
+    "required": [
+      "key",
+      "form",
+      "layout",
+      "fields"
+    ],
+    "description": "One card-body section in the `CardDisplayConfig` dynamic-section model. Sections are an\nordered array (add/rename/reorder/remove) — the card-display replacement for the four fixed\n`CardBodyZone`s. Each section owns its render `CardSectionForm`, its\n`CardZoneLayout` (the per-section \"layout\" dropdown), an optional per-bookmark visibility\n`ConditionTree` (absent/empty = always visible), and its ordered field placements."
+  },
+  "CardFieldPlacement": {
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string"
+      },
+      "scale": {
+        "type": "number",
+        "description": "Overlay scale factor (0.75, 1, 1.5, or 2); omitted/`1` is normal size. Image zones only."
+      },
+      "mobileScale": {
+        "type": "number",
+        "nullable": true,
+        "description": "Mobile overlay scale; `null`/omitted inherits `scale`. Image zones only."
+      },
+      "hideLabel": {
+        "type": "boolean",
+        "description": "When true, drop the field's name label, showing only the value. Honored on image-corner overlays\n(standard fields and custom properties), in the `card-table` zone (collapses the 2-column row to a\nsingle value), and on boolean custom-property fields in the body zones (shows only the value)."
+      },
+      "hideIcon": {
+        "type": "boolean",
+        "description": "When true, drop the field's icon/image (favicon, media-type/category icon, channel avatar,\nimage-property thumbnail) from the overlay, leaving text only. Image zones only; icons/images show\nby default."
+      },
+      "showIfFalse": {
+        "type": "boolean",
+        "description": "Boolean custom-property fields only. When true, the value renders even when it is `false`\n(otherwise a false value hides the field). Defaults to false."
+      },
+      "clickableInView": {
+        "type": "boolean",
+        "description": "Boolean custom-property fields only. When true, the value can be clicked on the card/detail view to\ntoggle it without entering edit mode. Defaults to false."
+      },
+      "clickableInOverlay": {
+        "type": "boolean",
+        "description": "Image zones only. When true, the corner-overlay badge is rendered as an internal link to the\ndisplayed entity's view page (category, website, media type, YouTube channel). Has no effect for\nfields with no entity page (title, description, tags) or for custom-property value items.\nDefaults to false."
+      },
+      "showLabelColon": {
+        "type": "boolean",
+        "description": "Boolean custom-property fields with an icon-like preset (`icons`/`stars`) only. When false, the\ncolon after the property name is suppressed. **Absent/omitted means true** (the default)."
+      },
+      "showValueBeforeLabel": {
+        "type": "boolean",
+        "description": "Boolean custom-property fields with an icon-like preset (`icons`/`stars`) only. When true, the\nvalue renders before the property name (e.g. \"★ Favorite\"). Defaults to false."
+      },
+      "clickableTags": {
+        "type": "boolean",
+        "description": "Tags field in the `card-table` zone only. When true, the comma-separated tag names render as\nclickable links to each tag's page (matching the Labels-zone tags box); otherwise they render as\nplain text. Defaults to false."
+      },
+      "showTagHierarchyOnHover": {
+        "type": "boolean",
+        "description": "Tags field, any zone. When true, hovering a tag pill/link shows a popover with that tag's\nancestor chain (e.g. \"Root → Parent → TagName\"). Has no effect on a top-level tag (no ancestors)\nor on the `card-table` zone's non-clickable plain-text fallback (no per-tag element to hover).\nDefaults to false."
+      },
+      "showMediaTypeHierarchyOnHover": {
+        "type": "boolean",
+        "description": "Media Type field, any zone. When true, hovering the media-type pill shows a popover with its\nancestor chain (e.g. \"Root → Parent → MediaTypeName\"). Has no effect on a top-level media type\n(no ancestors). Defaults to false."
+      },
+      "showLocationHierarchyOnHover": {
+        "type": "boolean",
+        "description": "Locations field, any zone. When true, hovering a location pill/link shows a popover with its\nancestor chain (e.g. \"Root → Parent → LocationName\"). Has no effect on a top-level location (no\nancestors). Defaults to false."
+      },
+      "showGenreMoodHierarchyOnHover": {
+        "type": "boolean",
+        "description": "Genres & Moods field, any zone. When true, hovering a genre/mood badge shows a popover with its\nancestor chain (e.g. \"Root → Parent → GenreMoodName\"). Has no effect on a top-level entry (no\nancestors). Defaults to false."
+      },
+      "maxTerms": {
+        "type": "number",
+        "nullable": true,
+        "description": "Multi-value taxonomy fields only (Tags, People, Groups, Genres & Moods, Locations). Cap on the\nnumber of term names shown; when the bookmark has more terms than this, the field either renders\nthe first `maxTerms` names plus a \"+N more\" indicator, or — when `collapseToCount` is set —\ncollapses to the field icon + total count. `null`/omitted means no cap (show every name)."
+      },
+      "collapseToCount": {
+        "type": "boolean",
+        "description": "Multi-value taxonomy fields only (Tags, People, Groups, Genres & Moods, Locations). When true and\nthe field is over its `maxTerms` limit (or has no `maxTerms` — i.e. always), the names collapse to\nthe field's icon + the total count (e.g. \"🏷 5\") instead of showing a \"+N more\" indicator.\nDefaults to false."
+      },
+      "showProgressCount": {
+        "type": "boolean",
+        "description": "Progress (`itemInItems`) custom-property fields only. When false, the \"X of Y\" numbers are dropped\nfrom the field's text (in image overlays the radial ring still shows). **Absent/omitted means\ntrue** (the default). Combines with `showProgressUnit` to show either, both, or none of the\nnumbers and the unit words."
+      },
+      "showProgressUnit": {
+        "type": "boolean",
+        "description": "Progress (`itemInItems`) custom-property fields only. When false, the unit / counter-word text (the\nbefore/after segments, e.g. \"chapter\"/\"pages\") is dropped, leaving just the \"X of Y\" numbers.\n**Absent/omitted means true** (the default)."
+      }
+    },
+    "required": [
+      "key"
+    ],
+    "description": "One field placed in a `CardFieldZone`. `key` is a standard field key (see the client's\n`STANDARD_CARD_FIELDS`) or a custom-property id. `scale`/`mobileScale` only apply in an image-* zone\n(they style the corner overlay); `hideLabel`/`hideIcon` apply in image-* zones and the `card-table`\nzone."
+  },
+  "CardFieldZones": {
+    "type": "object",
+    "properties": {
+      "card-single-top": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CardFieldPlacement"
+        }
+      },
+      "card-labels": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CardFieldPlacement"
+        }
+      },
+      "card-table": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CardFieldPlacement"
+        }
+      },
+      "card-single-bottom": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CardFieldPlacement"
+        }
+      },
+      "image-top-left": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CardFieldPlacement"
+        }
+      },
+      "image-top-right": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CardFieldPlacement"
+        }
+      },
+      "image-bottom-left": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CardFieldPlacement"
+        }
+      },
+      "image-bottom-right": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CardFieldPlacement"
+        }
+      }
+    },
+    "required": [
+      "card-single-top",
+      "card-labels",
+      "card-table",
+      "card-single-bottom",
+      "image-top-left",
+      "image-top-right",
+      "image-bottom-left",
+      "image-bottom-right"
+    ],
+    "description": "The legacy per-zone, ordered field placements — now only the transform input from which the\ndefault `CardDisplayConfig` is derived (`cardDisplayConfigFromFieldZones`). Every zone key is\npresent (possibly with an empty array); any field key absent from all zones is hidden."
+  },
+  "CardImageCorners": {
+    "type": "object",
+    "properties": {
+      "top-left": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CardFieldPlacement"
+        }
+      },
+      "top-right": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CardFieldPlacement"
+        }
+      },
+      "bottom-left": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CardFieldPlacement"
+        }
+      },
+      "bottom-right": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CardFieldPlacement"
+        }
+      }
+    },
+    "required": [
+      "top-left",
+      "top-right",
+      "bottom-left",
+      "bottom-right"
+    ],
+    "description": "The four image-corner overlay placements a `CardDisplayConfig` declares (kept separate from body sections)."
+  },
+  "CardSectionForm": {
+    "type": "string",
+    "enum": [
+      "table",
+      "stacked",
+      "inline"
+    ],
+    "description": "How a `CardDisplaySection` renders the fields placed in it. Reproduces the three legacy\ncard-body forms that used to be derived from the fixed zone *name*:\n- `stacked` — full-width rows (the old `card-single-*` zones); the header fields (`title` +\n  `externalLink`/`more`) still lay out as a justified header row when co-located.\n- `inline` — pill/badge flow (the old `card-labels` zone); wraps as a flex row or a two-column\n  grid per `CardZoneLayout.mode`.\n- `table` — a fixed two-column `label : value` grid (the old `card-table` zone)."
+  },
+  "CardZoneLayout": {
+    "type": "object",
+    "properties": {
+      "mode": {
+        "$ref": "#/components/schemas/CardZoneMode"
+      },
+      "gap": {
+        "type": "string",
+        "enum": [
+          "sm",
+          "md",
+          "lg"
+        ],
+        "description": "Spacing between fields; absent = `md`."
+      },
+      "align": {
+        "type": "string",
+        "enum": [
+          "start",
+          "center",
+          "end",
+          "between"
+        ],
+        "description": "Main-axis (horizontal) field alignment within the zone; absent = `start`."
+      },
+      "alignItems": {
+        "type": "string",
+        "enum": [
+          "start",
+          "center",
+          "end",
+          "stretch"
+        ],
+        "description": "Cross-axis (vertical) field alignment within the zone; absent = `start`."
+      },
+      "direction": {
+        "type": "string",
+        "enum": [
+          "row",
+          "column"
+        ],
+        "description": "Flex flow direction; absent = `row`. Ignored in grid mode."
+      },
+      "wrap": {
+        "type": "string",
+        "enum": [
+          "wrap",
+          "nowrap"
+        ],
+        "description": "Flex wrapping; absent = `wrap`. Ignored in grid mode."
+      }
+    },
+    "required": [
+      "mode"
+    ],
+    "description": "How a card-body sub-zone arranges the fields placed in it: the `CardZoneMode` (flex vs. grid)\nplus optional `CardZoneGap` spacing, main-axis `CardZoneAlign` alignment, cross-axis\n`CardZoneVerticalAlign` alignment, and (flex only) `CardZoneDirection` flow /\n`CardZoneWrap` wrapping. Image-corner zones are unaffected (they always overlay)."
+  },
+  "CardZoneLayouts": {
+    "type": "object",
+    "properties": {
+      "card-single-top": {
+        "$ref": "#/components/schemas/CardZoneLayout"
+      },
+      "card-labels": {
+        "$ref": "#/components/schemas/CardZoneLayout"
+      },
+      "card-table": {
+        "$ref": "#/components/schemas/CardZoneLayout"
+      },
+      "card-single-bottom": {
+        "$ref": "#/components/schemas/CardZoneLayout"
+      }
+    },
+    "required": [
+      "card-single-top",
+      "card-labels",
+      "card-table",
+      "card-single-bottom"
+    ],
+    "description": "The legacy per-body-zone `CardZoneLayout` map; in the live `CardDisplayConfig` each `CardDisplaySection` carries its own `layout`."
+  },
+  "CardZoneMode": {
+    "type": "string",
+    "enum": [
+      "flex",
+      "grid"
+    ],
+    "description": "How a card-body sub-zone arranges the fields placed in it: `flex` is the wrapping inline flow (the\nhistorical behavior — pills wrap, full-width fields take a row); `grid` lays the fields out in a\nfixed two-column grid. Image-corner zones are unaffected (they always overlay)."
+  },
   "Category": {
     "type": "object",
     "properties": {
@@ -2803,6 +3448,34 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "Payload for creating a YouTube channel by hand (as opposed to auto-creation from a bookmark URL)."
   },
+  "CustomAspectRatio": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "width": {
+        "type": "number"
+      },
+      "height": {
+        "type": "number"
+      },
+      "createdAt": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "width",
+      "height",
+      "createdAt"
+    ],
+    "description": "A user-defined named aspect ratio available in the Aspect dropdown."
+  },
   "CustomProperty": {
     "type": "object",
     "properties": {
@@ -3258,6 +3931,28 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       }
     ],
     "description": "Predicate applied to a `datetime` custom-property value inside a `property` leaf. Bounds are the\nvalue's canonical string encoding (`\"YYYY-MM-DD\"` / `\"HH:MM\"` / `\"YYYY-MM-DDTHH:MM\"`); `range`\ncompares them lexicographically, which is correct for those encodings. Both bounds are inclusive\nand either may be `null` (open-ended)."
+  },
+  "DeleteOrphansResult": {
+    "type": "object",
+    "properties": {
+      "deleted": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "skipped": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "deleted",
+      "skipped"
+    ],
+    "description": "Result of deleting orphan objects: keys actually removed vs. keys refused (unknown or now linked)."
   },
   "DuplicateGroup": {
     "type": "object",
@@ -4854,6 +5549,68 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "String transform applied to an extracted value, in the order listed on `FillExtract.transform`."
   },
+  "GalleryCatalog": {
+    "type": "object",
+    "properties": {
+      "registered": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/MediaObject"
+        },
+        "description": "Objects whose bookmark still exists."
+      },
+      "orphans": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/MediaObject"
+        },
+        "description": "Objects with no live bookmark — reclaimable storage."
+      },
+      "storageQuotaBytes": {
+        "type": "number",
+        "nullable": true,
+        "description": "Configured storage quota in bytes, or `null` when not set. Set via the `STORAGE_QUOTA_BYTES`\nenvironment variable; used by the gallery UI to show used vs. total space."
+      },
+      "pendingAutoFetchCount": {
+        "type": "number",
+        "description": "Bookmarks with no image and no prior auto-grab error — eligible for bulk auto-fetch."
+      }
+    },
+    "required": [
+      "registered",
+      "orphans",
+      "storageQuotaBytes",
+      "pendingAutoFetchCount"
+    ],
+    "description": "The Gallery catalog: every cataloged object split into ones linked to a bookmark vs. orphans."
+  },
+  "GalleryScanResult": {
+    "type": "object",
+    "properties": {
+      "catalog": {
+        "$ref": "#/components/schemas/GalleryCatalog"
+      },
+      "added": {
+        "type": "number",
+        "description": "Objects newly added to the manifest this scan."
+      },
+      "updated": {
+        "type": "number",
+        "description": "Existing manifest rows refreshed this scan."
+      },
+      "pruned": {
+        "type": "number",
+        "description": "Manifest rows pruned because their object is no longer in the bucket."
+      }
+    },
+    "required": [
+      "catalog",
+      "added",
+      "updated",
+      "pruned"
+    ],
+    "description": "Result of a manual bucket scan/reconciliation, with the refreshed catalog and per-scan counts."
+  },
   "GenreMood": {
     "type": "object",
     "properties": {
@@ -5004,6 +5761,69 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "createdAt"
     ],
     "description": "A Genres & Moods entry with its children populated — used to render the taxonomy tree."
+  },
+  "GlobalAutofillBackfillGroup": {
+    "type": "object",
+    "properties": {
+      "rule": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug"
+        ]
+      },
+      "entries": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/AutofillBackfillEntry"
+        },
+        "description": "Entries where needsBackfill is true or isExempt is true."
+      },
+      "needsBackfillCount": {
+        "type": "number"
+      },
+      "exemptCount": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "rule",
+      "entries",
+      "needsBackfillCount",
+      "exemptCount"
+    ],
+    "description": "Per-rule group in the global backfill overview. Only rules with ≥1 qualifying entry are included."
+  },
+  "GlobalAutofillBackfillResult": {
+    "type": "object",
+    "properties": {
+      "groups": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/GlobalAutofillBackfillGroup"
+        }
+      },
+      "totalNeedsBackfill": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "groups",
+      "totalNeedsBackfill"
+    ],
+    "description": "Result of `GET /api/autofill-rules/backfill` — cross-rule backfill overview."
   },
   "Group": {
     "type": "object",
@@ -5199,6 +6019,162 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "A Group Type — a flat taxonomy classifying groups (e.g. Company, Creator Collaborative,\nPodcast Multi-Host, Doujin Circle). A group may belong to one group type via a nullable FK."
   },
+  "HomepageSection": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "conditions": {
+        "$ref": "#/components/schemas/ConditionGroup"
+      },
+      "sortOrder": {
+        "type": "number"
+      },
+      "hideIfEmpty": {
+        "type": "boolean"
+      },
+      "sort": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/BookmarkFieldSort"
+          },
+          {
+            "$ref": "#/components/schemas/BookmarkRandomSort"
+          }
+        ],
+        "nullable": true,
+        "description": "Bookmark ordering for this section, or `null` for the default order (matches the Listings\npage's Sort control). Applied client-side after the section's bookmarks are fetched."
+      },
+      "columns": {
+        "type": "number",
+        "description": "Bookmark grid column count (1–4)."
+      },
+      "imageMode": {
+        "type": "string",
+        "description": "Image display mode: \"natural\", \"cropped\", \"square\", \"opengraph\", or a custom ratio UUID."
+      },
+      "imageLayout": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/HomepageSectionImageLayout"
+          }
+        ],
+        "description": "Image position in 2-column layouts: \"above\" (default) or \"side\"."
+      },
+      "imageVisibility": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BookmarkImageVisibility"
+          }
+        ],
+        "description": "Image visibility for this section's cards: \"shown\" (default), \"image-only\", or \"off\"."
+      },
+      "viewMode": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ViewMode"
+          }
+        ],
+        "description": "Rendering mode for this section: \"cards\" (default) or \"table\"."
+      },
+      "fieldZones": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CardFieldZones"
+          }
+        ],
+        "nullable": true,
+        "description": "Per-zone field placements for this section's cards (standard field key or custom-property id;\nimage-* zones overlay the field on the card image). `null` falls back to the Default card display\nrule (legacy sections not yet migrated to the zone board); concrete once the section is edited.\nSupersedes the legacy `hiddenCardFields` + `cornerOverlays` model."
+      },
+      "cardZoneLayouts": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CardZoneLayouts"
+          }
+        ],
+        "nullable": true,
+        "description": "Per-body-zone layout (`flex` inline flow vs. `grid` two-column) for this section's cards, or\n`null` to fall back to the defaults. Only affects the four card-body sub-zones."
+      },
+      "hiddenCardFields": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "cornerOverlays": {
+        "type": "boolean"
+      },
+      "hideWebsiteForYouTube": {
+        "type": "boolean",
+        "description": "When true, the website pill is hidden on this section's cards for a bookmark that also has a YouTube channel. Defaults to false. Owned per-section so homepage cards never inherit the Default card display rule."
+      },
+      "bookmarkLimit": {
+        "type": "number",
+        "nullable": true,
+        "description": "Maximum number of bookmarks to show in this section, applied after sorting, or `null` for no limit."
+      },
+      "createdAt": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "title",
+      "description",
+      "conditions",
+      "sortOrder",
+      "hideIfEmpty",
+      "sort",
+      "columns",
+      "imageMode",
+      "imageLayout",
+      "imageVisibility",
+      "viewMode",
+      "fieldZones",
+      "cardZoneLayouts",
+      "hiddenCardFields",
+      "cornerOverlays",
+      "hideWebsiteForYouTube",
+      "bookmarkLimit",
+      "createdAt"
+    ],
+    "description": "A named, ordered section on the homepage with its own condition filter."
+  },
+  "HomepageSectionBookmarks": {
+    "type": "object",
+    "properties": {
+      "section": {
+        "$ref": "#/components/schemas/HomepageSection"
+      },
+      "bookmarks": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/Bookmark"
+        }
+      }
+    },
+    "required": [
+      "section",
+      "bookmarks"
+    ],
+    "description": "A homepage section together with the bookmarks that match its filter."
+  },
+  "HomepageSectionImageLayout": {
+    "type": "string",
+    "enum": [
+      "above",
+      "side"
+    ],
+    "description": "Image position for a homepage section's bookmark cards: stacked above content or side-by-side."
+  },
   "ImageCandidate": {
     "type": "object",
     "properties": {
@@ -5220,8 +6196,8 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
         "type": "string",
         "enum": [
           "icon",
-          "instagram",
           "og",
+          "instagram",
           "twitter",
           "article"
         ],
@@ -5237,9 +6213,9 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
   "ImportSource": {
     "type": "string",
     "enum": [
+      "upload",
       "url",
       "paste",
-      "upload",
       "extension"
     ],
     "description": "Which ingest source produced an import."
@@ -6704,6 +7680,65 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "Leaf: text match against the bookmark's url/title."
   },
+  "MediaObject": {
+    "type": "object",
+    "properties": {
+      "objectKey": {
+        "type": "string",
+        "description": "Object-storage key the bytes live under, e.g. `bookmarks/<id>.webp`. Unique."
+      },
+      "contentType": {
+        "type": "string",
+        "nullable": true,
+        "description": "MIME type of the stored bytes (derived from the key's extension), or `null` when unknown."
+      },
+      "byteSize": {
+        "type": "number",
+        "nullable": true,
+        "description": "Size of the stored object in bytes, or `null` when the store didn't report it."
+      },
+      "lastModified": {
+        "type": "string",
+        "nullable": true,
+        "description": "ISO-8601 last-modified timestamp from object storage, or `null`."
+      },
+      "lastSeenAt": {
+        "type": "string",
+        "description": "ISO-8601 timestamp the object was last seen during a bucket scan."
+      },
+      "bookmark": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "nullable": true,
+        "description": "The bookmark this object belongs to, or `null` when it's an orphan (the bookmark was deleted\nbut its image bytes were left behind in storage)."
+      },
+      "url": {
+        "type": "string",
+        "description": "Serving URL for rendering the object (the bookmark image endpoint, or the by-key gallery one)."
+      }
+    },
+    "required": [
+      "objectKey",
+      "contentType",
+      "byteSize",
+      "lastModified",
+      "lastSeenAt",
+      "bookmark",
+      "url"
+    ],
+    "description": "A single object cataloged in the bucket manifest (`media_objects`). The Gallery lists these so\nevery image in object storage is accounted for, including ones with no live bookmark (orphans)."
+  },
   "MediaType": {
     "type": "object",
     "properties": {
@@ -7340,6 +8375,103 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "locationCount"
     ]
   },
+  "PodcastFeedResult": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string",
+        "nullable": true,
+        "description": "Show title from the feed, or null when unreadable."
+      },
+      "author": {
+        "type": "string",
+        "nullable": true,
+        "description": "Author/host from `itunes:author`/`managingEditor`, or null."
+      },
+      "description": {
+        "type": "string",
+        "nullable": true,
+        "description": "Feed description/summary, or null."
+      },
+      "imageUrl": {
+        "type": "string",
+        "nullable": true,
+        "description": "Artwork image URL (`itunes:image`/`<image><url>`), or null."
+      },
+      "feedUrl": {
+        "type": "string",
+        "nullable": true,
+        "description": "The feed URL the metadata was read from (echoed back), or null."
+      },
+      "itunesId": {
+        "type": "number",
+        "nullable": true,
+        "description": "Apple Podcasts collection id, when the resolution started from iTunes, else null."
+      },
+      "itunesUrl": {
+        "type": "string",
+        "nullable": true,
+        "description": "Apple Podcasts page URL, when known, else null."
+      },
+      "languageCode": {
+        "type": "string",
+        "nullable": true,
+        "description": "Detected content language, normalized to an ISO 639-1 code where known, or null."
+      },
+      "providerLinks": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PodcastProviderLinks"
+          }
+        ],
+        "nullable": true,
+        "description": "Cross-resolved per-service page links (Apple/Pocket Casts) matched from the feed, or null."
+      }
+    },
+    "required": [
+      "title",
+      "author",
+      "description",
+      "imageUrl",
+      "feedUrl",
+      "itunesId",
+      "itunesUrl",
+      "languageCode"
+    ],
+    "description": "Normalized metadata resolved from a podcast's RSS/XML feed (or an iTunes lookup that resolves to the\nfeed). Powers the \"Sync from source\" review modal (`GET /api/podcasts/:id/feed-preview`) and the\npost-select autofill. Never persisted directly — the client stages the picked rows."
+  },
+  "PodcastProviderLinks": {
+    "type": "object",
+    "properties": {
+      "itunesId": {
+        "type": "number",
+        "nullable": true,
+        "description": "Apple Podcasts collection id, when matched."
+      },
+      "itunesUrl": {
+        "type": "string",
+        "nullable": true,
+        "description": "Apple Podcasts page URL, when matched."
+      },
+      "pocketCastsUuid": {
+        "type": "string",
+        "nullable": true,
+        "description": "Pocket Casts podcast uuid, when matched."
+      },
+      "pocketCastsUrl": {
+        "type": "string",
+        "nullable": true,
+        "description": "Pocket Casts share page URL, when matched."
+      }
+    },
+    "required": [
+      "itunesId",
+      "itunesUrl",
+      "pocketCastsUuid",
+      "pocketCastsUrl"
+    ],
+    "description": "The per-service page links cross-resolved for a podcast by matching its RSS feed URL across the\nkeyless directories (Apple + Pocket Casts). Spotify is never here — it has no keyless lookup. Every\nfield is best-effort/nullable. Returned by `GET /api/podcasts/:id/resolve-links` and carried on\n`PodcastFeedResult` for the \"Sync from source\" modal."
+  },
   "PreferredLanguage": {
     "type": "object",
     "properties": {
@@ -7600,6 +8732,48 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "bookmarks"
     ],
     "description": "A website flagged for redirect resolution failure, with its associated bookmarks."
+  },
+  "ReelArchiveJob": {
+    "type": "object",
+    "properties": {
+      "errorReason": {
+        "type": "string",
+        "nullable": true,
+        "description": "Human-readable reason when `status === \"failed\"`, else `null`."
+      },
+      "id": {
+        "type": "string"
+      },
+      "bookmarkId": {
+        "type": "string",
+        "description": "The bookmark whose reel is being archived."
+      },
+      "bookmarkTitle": {
+        "type": "string",
+        "description": "The bookmark's title, for the progress popover and completion toast."
+      },
+      "status": {
+        "$ref": "#/components/schemas/ReelArchiveJobStatus"
+      }
+    },
+    "required": [
+      "errorReason",
+      "id",
+      "bookmarkId",
+      "bookmarkTitle",
+      "status"
+    ],
+    "description": "A reel-archive job's full record (`GET /api/reel-archive/:id`), used to resolve a completion toast."
+  },
+  "ReelArchiveJobStatus": {
+    "type": "string",
+    "enum": [
+      "queued",
+      "processing",
+      "complete",
+      "failed"
+    ],
+    "description": "Lifecycle of a background reel-archive job (mirrors the import queue's status states)."
   },
   "RelationshipRole": {
     "type": "string",
@@ -7927,8 +9101,8 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "state": {
         "type": "string",
         "enum": [
-          "on",
           "off",
+          "on",
           "conditional"
         ],
         "description": "`on`/`off` for globally-resolvable gates; `conditional` when it depends on the scanned URL."
@@ -9845,6 +11019,14 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       }
     },
     "description": "Payload for updating a YouTube channel (rename and/or self-identifier list)."
+  },
+  "ViewMode": {
+    "type": "string",
+    "enum": [
+      "cards",
+      "table"
+    ],
+    "description": "Rendering mode for a listing/section: a card grid (default) or a data table."
   },
   "Website": {
     "type": "object",
