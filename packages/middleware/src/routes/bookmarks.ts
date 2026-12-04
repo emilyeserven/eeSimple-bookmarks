@@ -33,6 +33,7 @@ import { AppError, NotFoundError, ValidationError } from "@/utils/errors";
 import { registerBookmarkImageRoutes } from "./bookmarkImageRoutes";
 import { registerBookmarkPropertyFileRoutes } from "./bookmarkPropertyFileRoutes";
 import { registerBookmarkValueRoutes } from "./bookmarkValueRoutes";
+import { getBookmarkDocs, patchBookmarkDocs } from "./bookmarkDocsSchema";
 import { bookmarkImageParams, bookmarkParams } from "./bookmarkParamsSchema";
 import {
   bulkIdsBody,
@@ -290,8 +291,11 @@ function registerBookmarkCrudRoutes(app: FastifyInstance): void {
   app.get("/api/bookmarks/:id", {
     schema: {
       tags: ["bookmarks"],
+      summary: "One bookmark, fully hydrated",
+      description: "Read-only. For reading progress prefer GET /api/bookmarks/{id}/reading, which is compact.",
       params: bookmarkParams,
     },
+    config: getBookmarkDocs,
   }, async (req, reply) => {
     const {
       id,
@@ -323,9 +327,12 @@ function registerBookmarkCrudRoutes(app: FastifyInstance): void {
     {
       schema: {
         tags: ["bookmarks"],
+        summary: "Update a bookmark (WARNING: each *Values array you send replaces all values of that type)",
+        description: WHOLE_PATCH_DESCRIPTION,
         params: bookmarkParams,
         body: updateBookmarkBody,
       },
+      config: patchBookmarkDocs,
     },
     async (req, reply) => {
       const {
@@ -511,6 +518,30 @@ function registerBookmarkRelationshipRoutes(app: FastifyInstance): void {
 }
 
 /** CRUD routes for bookmarks, mounted under `/api/bookmarks`. */
+/**
+ * OpenAPI warning on the whole-bookmark PATCH. External LLM agents read `/docs`; this is the one route
+ * that silently destroys data when used for a "small" reading-progress update.
+ */
+const WHOLE_PATCH_DESCRIPTION = [
+  "**Not a partial update for property values. Agents: do not use this route to record reading progress.**",
+  "",
+  "For `sectionsValues`, `progressValues`, `choicesValues` (and every other `*Values` array), sending the array "
+  + "**deletes all of the bookmark's values of that type and inserts only what you sent**. Sending one sections "
+  + "property's entries wipes every other sections property on the bookmark; sending one progress value wipes the "
+  + "others. Fields you leave out of the body are kept; arrays you include are replaced whole.",
+  "",
+  "There is no merge path, and a malformed or duplicated entry (e.g. the same `propertyId` twice) fails the insert "
+  + "as a **500**, not a 400.",
+  "",
+  "Use the focused endpoints instead. Each writes only the value it names and is safe to repeat:",
+  "- `GET /api/bookmarks/{id}/reading`: sections, next unread, progress, Content Status (read this first)",
+  "- `PATCH /api/bookmarks/{id}/sections/{sectionId}` and `PATCH /api/bookmarks/{id}/sections`: mark sections",
+  "- `PUT /api/bookmarks/{id}/progress/{property}`: set one progress value",
+  "- `PUT /api/bookmarks/{id}/choices/{property}`: set one choices value (e.g. `content-status`)",
+  "",
+  "If you must use this route, read the bookmark first and send the complete, modified arrays.",
+].join("\n");
+
 export async function bookmarkRoutes(app: FastifyInstance): Promise<void> {
   registerBookmarkQueryRoutes(app);
   registerBookmarkBulkRoutes(app);
