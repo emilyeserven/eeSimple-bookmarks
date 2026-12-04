@@ -4,6 +4,44 @@
 
 /** OpenAPI component schemas for the wire types the route docs reference (see `routes/docResponses.ts`). */
 export const docSchemas: Record<string, Record<string, unknown>> = {
+  "ActiveImport": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "source": {
+        "$ref": "#/components/schemas/ImportSource"
+      },
+      "sourceLabel": {
+        "type": "string",
+        "nullable": true,
+        "description": "A short human label for the source — the newsletter name, the import title, or the source URL."
+      },
+      "status": {
+        "$ref": "#/components/schemas/ImportStatus"
+      },
+      "totalCount": {
+        "type": "number",
+        "nullable": true,
+        "description": "Total links to process, or `null` until extraction finishes."
+      },
+      "processedCount": {
+        "type": "number",
+        "nullable": true,
+        "description": "Links processed so far."
+      }
+    },
+    "required": [
+      "id",
+      "source",
+      "sourceLabel",
+      "status",
+      "totalCount",
+      "processedCount"
+    ],
+    "description": "A queued/in-flight import as surfaced by `GET /api/imports/active` — the minimal shape the header\nprogress indicator needs: where it came from plus live progress. Dropped from the list once it\nreaches `complete`/`failed`."
+  },
   "ActiveReelArchiveJob": {
     "type": "object",
     "properties": {
@@ -1799,8 +1837,8 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "source": {
         "type": "string",
         "enum": [
-          "screenshot",
           "upload",
+          "screenshot",
           "og"
         ],
         "description": "How the image was obtained: a manual upload, the page's `og:image`, or a Browserless screenshot."
@@ -2423,8 +2461,8 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
         "items": {
           "type": "string",
           "enum": [
-            "name",
             "url",
+            "name",
             "page",
             "timestamp"
           ]
@@ -2937,6 +2975,37 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       }
     ],
     "description": "Predicate applied to a boolean custom-property value inside a `property` leaf."
+  },
+  "BrokenBookmark": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      },
+      "url": {
+        "type": "string"
+      },
+      "detail": {
+        "type": "string",
+        "nullable": true,
+        "description": "HTTP status code as a string (e.g. `\"404\"`) or a `LinkCheckErrorKind`."
+      },
+      "checkedAt": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "id",
+      "title",
+      "url",
+      "detail",
+      "checkedAt"
+    ],
+    "description": "A bookmark whose last link check failed, as listed by `GET /api/link-health/broken`."
   },
   "BulkBookmarkResult": {
     "type": "object",
@@ -4889,8 +4958,8 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "sectionsDefaultType": {
         "type": "string",
         "enum": [
-          "name",
           "url",
+          "name",
           "page",
           "timestamp"
         ],
@@ -4902,8 +4971,8 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
         "items": {
           "type": "string",
           "enum": [
-            "name",
             "url",
+            "name",
             "page",
             "timestamp"
           ]
@@ -6070,8 +6139,8 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "sections.entryType": {
         "type": "string",
         "enum": [
-          "name",
           "url",
+          "name",
           "page",
           "timestamp"
         ]
@@ -6816,8 +6885,8 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
           "entryType": {
             "type": "string",
             "enum": [
-              "name",
               "url",
+              "name",
               "page",
               "timestamp"
             ]
@@ -7788,6 +7857,149 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "A single candidate image discovered while scanning a page, before any bytes are fetched. The scan\nreturns several of these so the Add Bookmark form can let the user pick which to keep. `url` is an\nabsolute, public (SSRF-checked), non-blacklisted http(s) URL."
   },
+  "Import": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "source": {
+        "$ref": "#/components/schemas/ImportSource"
+      },
+      "title": {
+        "type": "string",
+        "nullable": true,
+        "description": "Optional label (provided title, source post URL, or uploaded filename)."
+      },
+      "sourceUrl": {
+        "type": "string",
+        "nullable": true,
+        "description": "The fetched post URL (source = \"url\") or null."
+      },
+      "newsletterId": {
+        "type": "string",
+        "nullable": true,
+        "description": "The newsletter (publication) this import belongs to, or `null`."
+      },
+      "defaultCategoryId": {
+        "type": "string",
+        "nullable": true,
+        "description": "Default category applied to every link approved from this import (per-item override wins)."
+      },
+      "createdAt": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "queued",
+          "processing",
+          "complete",
+          "failed"
+        ],
+        "nullable": true,
+        "description": "Background-queue status; `null` for legacy imports created before queuing (treat as complete)."
+      },
+      "totalCount": {
+        "type": "number",
+        "nullable": true,
+        "description": "Total links the worker will process (set once extraction completes), or `null` while queued."
+      },
+      "processedCount": {
+        "type": "number",
+        "nullable": true,
+        "description": "Links processed so far (advances during the enrich pass), or `null` while queued."
+      },
+      "errorReason": {
+        "type": "string",
+        "nullable": true,
+        "description": "Human-readable reason when `status === \"failed\"`."
+      },
+      "allowedUrls": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "URLs of items approved from this import (persisted so the list survives item purges)."
+      },
+      "blockedUrls": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "URLs of items blocked from this import (persisted so the list survives item purges)."
+      },
+      "rejectedUrls": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "URLs of items rejected from this import (persisted so the list survives item purges)."
+      },
+      "pendingUrls": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "URLs of items still awaiting review (derived live from remaining pending items)."
+      },
+      "items": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ImportItem"
+        }
+      }
+    },
+    "required": [
+      "id",
+      "source",
+      "title",
+      "sourceUrl",
+      "newsletterId",
+      "defaultCategoryId",
+      "createdAt",
+      "status",
+      "totalCount",
+      "processedCount",
+      "errorReason",
+      "allowedUrls",
+      "blockedUrls",
+      "rejectedUrls",
+      "pendingUrls",
+      "items"
+    ],
+    "description": "An import event with its extracted candidate items."
+  },
+  "ImportApproveResult": {
+    "type": "object",
+    "properties": {
+      "itemId": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "error",
+          "approved",
+          "duplicate",
+          "skipped"
+        ]
+      },
+      "bookmarkId": {
+        "type": "string",
+        "description": "The created bookmark id when `status === \"approved\"`."
+      },
+      "message": {
+        "type": "string",
+        "description": "Human-readable detail when the status isn't `approved`."
+      }
+    },
+    "required": [
+      "itemId",
+      "status"
+    ],
+    "description": "Per-item outcome of approving a staged candidate (mirrors the bulk-URL result shape)."
+  },
   "ImportBlacklistEntry": {
     "type": "object",
     "properties": {
@@ -7809,15 +8021,183 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "One blacklist rule. `value` is normalized for its kind:\n- `exact`       → `host + pathname` (no scheme/query/fragment), trailing slash trimmed.\n- `domain`      → bare host (lower-cased, leading `www.` stripped).\n- `path-prefix` → `host + pathname`, trailing slash trimmed."
   },
+  "ImportItem": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "importId": {
+        "type": "string"
+      },
+      "url": {
+        "type": "string",
+        "nullable": true,
+        "description": "The URL we'll save: the original link after redirect-unwrap + canonicalize."
+      },
+      "rawUrl": {
+        "type": "string",
+        "description": "The original (possibly tracker-wrapped) href as extracted from the source."
+      },
+      "title": {
+        "type": "string",
+        "nullable": true,
+        "description": "Seed title — the anchor text, or an enriched page title."
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "imageUrl": {
+        "type": "string",
+        "nullable": true
+      },
+      "newsletterContext": {
+        "type": "string",
+        "nullable": true,
+        "description": "The surrounding source passage (paragraph + nearest heading) the link was found in, or `null`."
+      },
+      "anchorText": {
+        "type": "string",
+        "nullable": true,
+        "description": "The visible anchor text the link was extracted from."
+      },
+      "categoryId": {
+        "type": "string",
+        "nullable": true,
+        "description": "Per-item category override applied on approval; falls back to the import's default."
+      },
+      "status": {
+        "$ref": "#/components/schemas/ImportItemStatus"
+      },
+      "markedForDeletion": {
+        "type": "boolean",
+        "description": "Once a bookmark has been created (or the item was blocked), the item is flagged for deletion and\nthe Import Settings purge action sweeps it away. Stays visible in the Inbox until then."
+      },
+      "duplicateBookmarkId": {
+        "type": "string",
+        "nullable": true,
+        "description": "When `status === \"duplicate\"`, the existing bookmark this collided with."
+      },
+      "createdBookmarkId": {
+        "type": "string",
+        "nullable": true,
+        "description": "When `status === \"approved\"`, the bookmark created from this item."
+      },
+      "errorReason": {
+        "type": "string",
+        "nullable": true,
+        "description": "When `status === \"error\"`, a human-readable reason approval failed."
+      },
+      "createdAt": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "importId",
+      "url",
+      "rawUrl",
+      "title",
+      "description",
+      "imageUrl",
+      "newsletterContext",
+      "anchorText",
+      "categoryId",
+      "status",
+      "markedForDeletion",
+      "duplicateBookmarkId",
+      "createdBookmarkId",
+      "errorReason",
+      "createdAt"
+    ],
+    "description": "One extracted candidate article link within an import."
+  },
+  "ImportItemStatus": {
+    "type": "string",
+    "enum": [
+      "blocked",
+      "error",
+      "approved",
+      "duplicate",
+      "pending",
+      "rejected"
+    ],
+    "description": "Status of a single extracted candidate link as it moves through the Inbox review queue:\n- `pending` — extracted and awaiting review.\n- `approved` — a real bookmark was created from it (`createdBookmarkId` set).\n- `rejected` — the user dismissed it.\n- `duplicate` — its URL already exists as a bookmark (`duplicateBookmarkId` set).\n- `error` — approval failed for a non-duplicate reason (`errorReason` set).\n- `blocked` — the user blocked it (its URL was added to the Imports Blacklist)."
+  },
+  "ImportRule": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "slug": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "conditions": {
+        "$ref": "#/components/schemas/ConditionGroup"
+      },
+      "action": {
+        "$ref": "#/components/schemas/ImportRuleAction"
+      },
+      "sortOrder": {
+        "type": "number"
+      },
+      "isFavorite": {
+        "type": "boolean",
+        "description": "User-starred favorite."
+      },
+      "createdAt": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "slug",
+      "description",
+      "conditions",
+      "action",
+      "sortOrder",
+      "createdAt"
+    ],
+    "description": "A single import rule: a condition tree + action applied to each ingest candidate."
+  },
+  "ImportRuleAction": {
+    "type": "string",
+    "enum": [
+      "approve",
+      "reject",
+      "block"
+    ],
+    "description": "The action an import rule fires when its conditions match a candidate URL."
+  },
   "ImportSource": {
     "type": "string",
     "enum": [
-      "upload",
-      "url",
       "paste",
+      "url",
+      "upload",
       "extension"
     ],
     "description": "Which ingest source produced an import."
+  },
+  "ImportStatus": {
+    "type": "string",
+    "enum": [
+      "queued",
+      "processing",
+      "complete",
+      "failed"
+    ],
+    "description": "Processing status of a whole import as it moves through the background queue:\n- `queued` — created, waiting for the worker to pick it up.\n- `processing` — the worker is fetching/extracting/enriching its links.\n- `complete` — all links extracted and staged in the Inbox.\n- `failed` — the import errored (page fetch failed, etc.); see `errorReason`.\n\nLegacy imports created before queuing have `status === null` and are treated as `complete`."
   },
   "ImportSummary": {
     "type": "object",
@@ -7887,26 +8267,26 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
           "error": {
             "type": "number"
           },
-          "pending": {
-            "type": "number"
-          },
           "approved": {
             "type": "number"
           },
-          "rejected": {
+          "duplicate": {
             "type": "number"
           },
-          "duplicate": {
+          "pending": {
+            "type": "number"
+          },
+          "rejected": {
             "type": "number"
           }
         },
         "required": [
           "blocked",
           "error",
-          "pending",
           "approved",
-          "rejected",
-          "duplicate"
+          "duplicate",
+          "pending",
+          "rejected"
         ],
         "description": "Items by status."
       },
@@ -7959,6 +8339,113 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "pendingUrls"
     ],
     "description": "Per-status counts for an import, used by the list views (no items)."
+  },
+  "InboxItem": {
+    "type": "object",
+    "properties": {
+      "importSource": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ImportSource"
+          }
+        ],
+        "description": "The import event's ingest source (\"paste\" | \"url\" | \"upload\")."
+      },
+      "sourceLabel": {
+        "type": "string",
+        "nullable": true,
+        "description": "A short human label for the source — the newsletter name, or the import's title / source url."
+      },
+      "id": {
+        "type": "string"
+      },
+      "importId": {
+        "type": "string"
+      },
+      "url": {
+        "type": "string",
+        "nullable": true,
+        "description": "The URL we'll save: the original link after redirect-unwrap + canonicalize."
+      },
+      "rawUrl": {
+        "type": "string",
+        "description": "The original (possibly tracker-wrapped) href as extracted from the source."
+      },
+      "title": {
+        "type": "string",
+        "nullable": true,
+        "description": "Seed title — the anchor text, or an enriched page title."
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "imageUrl": {
+        "type": "string",
+        "nullable": true
+      },
+      "newsletterContext": {
+        "type": "string",
+        "nullable": true,
+        "description": "The surrounding source passage (paragraph + nearest heading) the link was found in, or `null`."
+      },
+      "anchorText": {
+        "type": "string",
+        "nullable": true,
+        "description": "The visible anchor text the link was extracted from."
+      },
+      "categoryId": {
+        "type": "string",
+        "nullable": true,
+        "description": "Per-item category override applied on approval; falls back to the import's default."
+      },
+      "status": {
+        "$ref": "#/components/schemas/ImportItemStatus"
+      },
+      "markedForDeletion": {
+        "type": "boolean",
+        "description": "Once a bookmark has been created (or the item was blocked), the item is flagged for deletion and\nthe Import Settings purge action sweeps it away. Stays visible in the Inbox until then."
+      },
+      "duplicateBookmarkId": {
+        "type": "string",
+        "nullable": true,
+        "description": "When `status === \"duplicate\"`, the existing bookmark this collided with."
+      },
+      "createdBookmarkId": {
+        "type": "string",
+        "nullable": true,
+        "description": "When `status === \"approved\"`, the bookmark created from this item."
+      },
+      "errorReason": {
+        "type": "string",
+        "nullable": true,
+        "description": "When `status === \"error\"`, a human-readable reason approval failed."
+      },
+      "createdAt": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "importSource",
+      "sourceLabel",
+      "id",
+      "importId",
+      "url",
+      "rawUrl",
+      "title",
+      "description",
+      "imageUrl",
+      "newsletterContext",
+      "anchorText",
+      "categoryId",
+      "status",
+      "markedForDeletion",
+      "duplicateBookmarkId",
+      "createdBookmarkId",
+      "errorReason",
+      "createdAt"
+    ],
+    "description": "An import item enriched with its parent import's source context, for the global Inbox list (whose\nrows come from many imports). Extends `ImportItem` with a human label of where it came from."
   },
   "InsightsBreakdown": {
     "type": "object",
@@ -8715,6 +9202,32 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "sections"
     ],
     "description": "One tab of an `EntityLayout`. `icon` is a serialized icon name (not a component — a\nuser-created tab must be jsonb-serializable; the field registry's icon is a real component,\nresolved from this name at render time). `description` is an optional user-editable blurb shown\nat the top of the tab body on the View/Edit pages."
+  },
+  "LinkRecheckResult": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "ok",
+          "broken"
+        ]
+      },
+      "detail": {
+        "type": "string",
+        "nullable": true,
+        "description": "HTTP status code as a string (e.g. `\"404\"`) or a `LinkCheckErrorKind`; null when ok."
+      },
+      "checkedAt": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "status",
+      "detail",
+      "checkedAt"
+    ],
+    "description": "Outcome of re-checking a single bookmark's link on demand."
   },
   "Location": {
     "type": "object",
@@ -9747,6 +10260,144 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "Body of `POST /api/duplicates/merge`. `fieldChoices` maps a field to the *member bookmark id*\nwhose stored value wins — the server re-reads the authoritative value from that row, so a merge\nis always a pick, never an arbitrary edit. An omitted field keeps the survivor's own value.\nAssociations (tags, people, images, property values, …) are unioned automatically."
   },
+  "MymindImportCard": {
+    "type": "object",
+    "properties": {
+      "mymindIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "The mymind card ids folded into this bookmark (more than one when cards shared a URL)."
+      },
+      "type": {
+        "type": "string",
+        "description": "mymind's card type (`WebPage`, `Article`, `Image`, `Recipe`, …) — used to match a media type."
+      },
+      "title": {
+        "type": "string"
+      },
+      "url": {
+        "type": "string",
+        "nullable": true
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "tags": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Raw tag names, de-duplicated case-insensitively; `prefix: value` tags are kept verbatim."
+      },
+      "createdAt": {
+        "type": "string",
+        "nullable": true,
+        "description": "The earliest `created` timestamp (ISO 8601) of the merged cards, or `null` when absent."
+      }
+    },
+    "required": [
+      "mymindIds",
+      "type",
+      "title",
+      "url",
+      "description",
+      "tags",
+      "createdAt"
+    ],
+    "description": "One bookmark-to-be: a mymind card, or several cards that share a URL merged together."
+  },
+  "MymindImportCardResult": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string"
+      },
+      "url": {
+        "type": "string",
+        "nullable": true
+      },
+      "outcome": {
+        "type": "string",
+        "enum": [
+          "failed",
+          "duplicate",
+          "created"
+        ]
+      },
+      "bookmarkId": {
+        "type": "string",
+        "nullable": true,
+        "description": "The created bookmark, or the existing one a duplicate URL matched."
+      },
+      "error": {
+        "type": "string",
+        "nullable": true,
+        "description": "Failure reason when `outcome === \"failed\"`."
+      }
+    },
+    "required": [
+      "title",
+      "url",
+      "outcome",
+      "bookmarkId",
+      "error"
+    ]
+  },
+  "MymindImportOptions": {
+    "type": "object",
+    "properties": {
+      "nestPrefixedTags": {
+        "type": "boolean",
+        "description": "Turn `prefix: value` tags (e.g. `des: Studio X`) into a nested `prefix › value` tag."
+      },
+      "applyAutofill": {
+        "type": "boolean",
+        "description": "Run the autofill rules against each card, like a quick-added bookmark."
+      },
+      "keepCreatedDate": {
+        "type": "boolean",
+        "description": "Back-date each bookmark's \"created\" time to when it was saved in mymind."
+      },
+      "matchMediaTypes": {
+        "type": "boolean",
+        "description": "Assign an existing (non-hidden) media type whose name matches the mymind card type."
+      },
+      "categoryId": {
+        "type": "string",
+        "nullable": true,
+        "description": "Category for every imported bookmark; `null` = autofill's pick, else the Default category."
+      }
+    },
+    "required": [
+      "nestPrefixedTags",
+      "applyAutofill",
+      "keepCreatedDate",
+      "matchMediaTypes",
+      "categoryId"
+    ]
+  },
+  "MymindImportResult": {
+    "type": "object",
+    "properties": {
+      "results": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/MymindImportCardResult"
+        }
+      },
+      "createdTagCount": {
+        "type": "number",
+        "description": "How many tags this batch created (prefix parents included)."
+      }
+    },
+    "required": [
+      "results",
+      "createdTagCount"
+    ]
+  },
   "Newsletter": {
     "type": "object",
     "properties": {
@@ -9886,6 +10537,19 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       }
     ],
     "description": "Predicate applied to a number/calculate custom-property value inside a `property` leaf."
+  },
+  "OrphanDeleteResult": {
+    "type": "object",
+    "properties": {
+      "deleted": {
+        "type": "number",
+        "description": "Number of records deleted."
+      }
+    },
+    "required": [
+      "deleted"
+    ],
+    "description": "Outcome of an orphan-cleanup delete."
   },
   "PathMatch": {
     "type": "object",
@@ -10548,6 +11212,19 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "Leaf: a predicate on a single custom property's value."
   },
+  "PurgeImportItemsResult": {
+    "type": "object",
+    "properties": {
+      "deleted": {
+        "type": "number",
+        "description": "Number of import items deleted (marked-for-deletion + blocked)."
+      }
+    },
+    "required": [
+      "deleted"
+    ],
+    "description": "Outcome of the Import Settings \"delete processed items\" purge."
+  },
   "QuickAddDisplay": {
     "type": "string",
     "enum": [
@@ -10585,6 +11262,24 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "level"
     ],
     "description": "One rating level's page detector for a `customProperty` target in `ratingBound: \"range\"` mode. The\nlevel counts as **present** when its effective selector matches at least one element and — if\n`matchText` is set — that element's trimmed text matches it. The effective selector is this\ndetector's own `selector` when set, otherwise the target's shared `ratingSelector`; the match\nmode (equals vs contains) and case-insensitivity come from the target's global `ratingMatchExact`,\nnot per level. The detected range spans `[min, max]` of the present levels."
+  },
+  "RecheckPendingItemsResult": {
+    "type": "object",
+    "properties": {
+      "blocked": {
+        "type": "number",
+        "description": "Number of pending import items that matched the block list or a block rule and were moved to `blocked`."
+      },
+      "rejected": {
+        "type": "number",
+        "description": "Number of pending import items that matched a reject rule and were moved to `rejected`."
+      }
+    },
+    "required": [
+      "blocked",
+      "rejected"
+    ],
+    "description": "Outcome of the Inbox \"recheck pending against the block list\" bulk action."
   },
   "RedirectFailureBookmark": {
     "type": "object",
@@ -10694,6 +11389,19 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "failed"
     ],
     "description": "Lifecycle of a background reel-archive job (mirrors the import queue's status states)."
+  },
+  "RejectPendingItemsResult": {
+    "type": "object",
+    "properties": {
+      "rejected": {
+        "type": "number",
+        "description": "Number of pending import items moved to `rejected`."
+      }
+    },
+    "required": [
+      "rejected"
+    ],
+    "description": "Outcome of the Inbox \"reject all pending\" bulk action."
   },
   "RelationshipRole": {
     "type": "string",
@@ -11626,8 +12334,8 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "type": {
         "type": "string",
         "enum": [
-          "name",
           "url",
+          "name",
           "page",
           "timestamp"
         ]
@@ -11828,8 +12536,8 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
             "items": {
               "type": "string",
               "enum": [
-                "name",
                 "url",
+                "name",
                 "page",
                 "timestamp"
               ]

@@ -3,6 +3,7 @@ import type { BrokenBookmark, LinkRecheckResult } from "@eesimple/types";
 import { getLinkCheckJobStatus, setLinkCheckJobStatus } from "@/services/linkCheckState";
 import { bulkCheckBookmarkLinks, listBrokenBookmarks, recheckBookmarkLink } from "@/services/linkHealth";
 import { AppError } from "@/utils/errors";
+import { errorResponse, invalidId, listOf, notFound, typeRef } from "@/routes/docResponses";
 
 const bookmarkParams = {
   type: "object",
@@ -26,6 +27,14 @@ export async function linkHealthRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/link-health/check", {
     schema: {
       tags: ["maintenance"],
+      summary: "Check every bookmark's link",
+      description: "Starts a background job that requests every bookmark URL and records whether it answered. Answers 202 at once; poll `GET /api/link-health/check/status` until `status` is `done`, then read `GET /api/link-health/broken`.",
+    },
+    config: {
+      docResponses: {
+        202: typeRef("AutoFetchJobStatus", "Started. The job status (`running`)."),
+        409: errorResponse("A link check is already running (code `conflict`)."),
+      },
     },
   }, async (_req, reply) => {
     if (getLinkCheckJobStatus().status === "running") {
@@ -62,6 +71,13 @@ export async function linkHealthRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/link-health/check/status", {
     schema: {
       tags: ["maintenance"],
+      summary: "Get link-check progress",
+      description: "`idle` before any run, `running` with counts while checking, `done` with `fetched` (reachable) and `failed` (broken) counts after. Held in memory, so a restart resets it to `idle`.",
+    },
+    config: {
+      docResponses: {
+        200: typeRef("AutoFetchJobStatus"),
+      },
     },
   }, async () => getLinkCheckJobStatus());
 
@@ -69,6 +85,13 @@ export async function linkHealthRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/link-health/broken", {
     schema: {
       tags: ["maintenance"],
+      summary: "List bookmarks with broken links",
+      description: "Every bookmark whose last link check failed, with the HTTP status or error kind in `detail`.",
+    },
+    config: {
+      docResponses: {
+        200: listOf("BrokenBookmark", "Every bookmark whose last check failed."),
+      },
     },
   }, async (): Promise<BrokenBookmark[]> => listBrokenBookmarks());
 
@@ -76,7 +99,16 @@ export async function linkHealthRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/link-health/bookmarks/:bookmarkId/check", {
     schema: {
       tags: ["maintenance"],
+      summary: "Re-check one bookmark's link",
+      description: "Requests the bookmark's URL now and records the result.",
       params: bookmarkParams,
+    },
+    config: {
+      docResponses: {
+        200: typeRef("LinkRecheckResult"),
+        400: invalidId,
+        404: notFound("Bookmark"),
+      },
     },
   }, async (req): Promise<LinkRecheckResult> => {
     const {
