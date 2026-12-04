@@ -421,12 +421,19 @@ export interface AppSettings {
  * across devices and browsers, rather than living only in per-device local storage.
  */
 export interface AdvancedSettings {
+  /** Show a sidebar link to the Coolify dashboard at `coolifyUrl`. */
   coolifyLinkEnabled: boolean;
+  /** Coolify dashboard URL, or `""` when unset. */
   coolifyUrl: string;
+  /** Show a sidebar link to the API docs (`/docs`). */
   docsLinkEnabled: boolean;
+  /** Show a sidebar link to Storybook. */
   storybookLinkEnabled: boolean;
+  /** Show a sidebar link to Drizzle Gateway at `drizzleGatewayUrl`. */
   drizzleGatewayLinkEnabled: boolean;
+  /** Drizzle Gateway URL, or `""` when unset. */
   drizzleGatewayUrl: string;
+  /** Show a sidebar link to the GitHub repository. */
   githubLinkEnabled: boolean;
 }
 
@@ -509,13 +516,17 @@ export interface DatabaseTableDetail {
  * server-side so the customized sidebar follows the user across devices.
  */
 export interface SidebarCustomizationSettings {
+  /** Taxonomy item keys hidden from the sidebar. */
   hiddenTaxonomyItems: string[];
   /** Taxonomy item keys shown under a "See More" expansion in the sidebar (not hidden outright). */
   seeMoreTaxonomyItems: string[];
+  /** Customization item keys hidden from the sidebar. */
   hiddenCustomizationItems: string[];
   /** Customization item keys shown under a "See More" expansion in the sidebar (not hidden outright). */
   seeMoreCustomizationItems: string[];
+  /** Management page keys hidden from the sidebar. */
   hiddenManagementItems: string[];
+  /** Whole sidebar group keys hidden from the sidebar. */
   hiddenSidebarGroups: string[];
   /** Connector link-out keys hidden from the sidebar's Connectors section. */
   hiddenConnectorLinks: string[];
@@ -531,7 +542,9 @@ export type UpdateSidebarCustomizationInput = SidebarCustomizationSettings;
  * the behavior choices follow the user across devices.
  */
 export interface AutomationSettings {
+  /** When on, the Add Bookmark form fetches the page title as soon as a URL is entered. */
   autoFetchTitle: boolean;
+  /** When on, the Add Bookmark form fetches the page's preview image as soon as a URL is entered. */
   autoFetchImage: boolean;
   /** When on, saving a bookmark whose title contains a tag's name auto-applies that tag. */
   autoApplyTitleTags: boolean;
@@ -575,6 +588,7 @@ export interface BookmarkGraphWeights {
  * Σ (weight × overlap). Persisted server-side so the choices follow the user across devices.
  */
 export interface BookmarkGraphSettings {
+  /** How much each shared dimension counts, from 0 (off) to 3 (high). */
   weights: BookmarkGraphWeights;
   /** Maximum number of related bookmarks to show. */
   maxRelated: number;
@@ -629,8 +643,11 @@ export const DEFAULT_PERSON_SOURCE_LABEL_SETTINGS: PersonSourceLabelSettings = {
  * Persisted server-side so the display choices follow the user across devices.
  */
 export interface DisplayPreferenceSettings {
+  /** Size of the image on a bookmark's View page. */
   bookmarkDetailImageSize: BookmarkDetailImageSize;
+  /** Width of an embedded video on a bookmark's View page. */
   bookmarkDetailVideoSize: BookmarkDetailVideoSize;
+  /** Bookmark View page layout: one stacked column, or vertical tabs. */
   bookmarkDetailLayout: BookmarkDetailLayout;
   /** Width of a bookmark card's thumbnail in the image-left (row) card layout. */
   bookmarkCardThumbnailSize: BookmarkCardThumbnailSize;
@@ -639,8 +656,11 @@ export interface DisplayPreferenceSettings {
    * while the list scrolls. Toggled from the box's pin button on every listing page.
    */
   searchBoxPinned: boolean;
+  /** Width part of the default crop aspect ratio for images. */
   croppedWidth: number;
+  /** Height part of the default crop aspect ratio for images. */
   croppedHeight: number;
+  /** Lucide icon name per custom-property type, overriding the default icon. `null` uses every default. */
   customPropertyTypeIcons: Partial<Record<CustomPropertyType, string>> | null;
   /** Filter facet keys / custom-property ids hidden from the filter rail until added on demand. */
   onDemandFilters: string[];
@@ -687,8 +707,11 @@ export interface DisplayPreferenceSettings {
    * (`BookmarkImageEditForm`). Edited on Settings → Media → Screenshot Defaults.
    */
   screenshotDefaultDelayMs: number;
+  /** Default viewport width (px) for a page screenshot. */
   screenshotDefaultWidth: number;
+  /** Default viewport height (px) for a page screenshot. */
   screenshotDefaultHeight: number;
+  /** Default distance (px) to scroll down before a page screenshot. */
   screenshotDefaultScrollDistance: number;
   /**
    * Longest-edge cap (px) applied when resizing a newly processed image (uploads, screenshots,
@@ -738,10 +761,15 @@ export type UpdateDisplayPreferenceInput = DisplayPreferenceSettings;
 
 /** The subset of {@link AppSettings} that drives homepage content (read/written together). */
 export interface HomepageContentSettings {
+  /** Markdown shown in the homepage text block. */
   homepageText: string;
+  /** Desktop width of the homepage text block. */
   homepageTextWidth: HomepageContentWidth;
+  /** When true, the Bookmark Quick Add form appears on the homepage. */
   bookmarkQuickAddEnabled: boolean;
+  /** Desktop width of the homepage Bookmark Quick Add form. */
   bookmarkQuickAddWidth: HomepageContentWidth;
+  /** Whether the Quick Add form starts collapsed or expanded. */
   bookmarkQuickAddDisplay: QuickAddDisplay;
   /** When true, the default "Homepage" title and description are hidden on the homepage. */
   homepageHeaderHidden: boolean;
@@ -760,6 +788,7 @@ export type UpdateHomepageContentInput = HomepageContentSettings;
 
 /** The AI summarization settings: a stored prompt used to summarize queued bookmarks. */
 export interface AiSummarizationSettings {
+  /** Prompt template placed at the top of the generated summarization prompt. */
   aiSummarizationPrompt: string;
   /** When true, the generated prompt also asks the AI to suggest tags for each bookmark. */
   aiSummarizationSuggestTags: boolean;
@@ -770,6 +799,7 @@ export type UpdateAiSummarizationInput = AiSummarizationSettings;
 
 /** The Scratchpad settings: a single free-form Markdown note kept in the sidebar footer. */
 export interface ScratchpadSettings {
+  /** The note's Markdown text. */
   scratchpadText: string;
 }
 
@@ -807,6 +837,7 @@ export interface AiSummaryApplyResult {
 
 /** AI Autotag settings: the reusable prompt template and whether to include the user's existing tags. */
 export interface AiAutotagSettings {
+  /** Prompt template placed at the top of the generated auto-tag prompt. */
   aiAutotagPrompt: string;
   /** When true, the generated prompt lists the user's existing tags so the AI reuses them where relevant. */
   aiAutotagIncludeExistingTags: boolean;
@@ -848,6 +879,7 @@ export interface AiAutotagApplyResult {
  * reparenting prompt. Mirrors {@link AiAutotagSettings}.
  */
 export interface TagReparentSettings {
+  /** Prompt template placed at the top of the generated reparenting prompt. */
   tagReparentPrompt: string;
 }
 
@@ -859,6 +891,7 @@ export type UpdateTagReparentInput = TagReparentSettings;
  * field-update prompt on the bookmark edit AI tab. Mirrors {@link TagReparentSettings}.
  */
 export interface BookmarkAiUpdateSettings {
+  /** Prompt template placed at the top of the generated field-update prompt. */
   bookmarkAiUpdatePrompt: string;
 }
 
@@ -870,6 +903,7 @@ export type UpdateBookmarkAiUpdateInput = BookmarkAiUpdateSettings;
  * bookmark field-update prompt on the AI Bulk Edit action page. Mirrors {@link BookmarkAiUpdateSettings}.
  */
 export interface AiBulkEditSettings {
+  /** Prompt template placed at the top of the generated bulk-edit prompt. */
   aiBulkEditPrompt: string;
   /** Tag ids the AI must not use; removed from the prompt vocabulary and named in a "do NOT use" line. */
   aiBulkEditExcludedTagIds: string[];
