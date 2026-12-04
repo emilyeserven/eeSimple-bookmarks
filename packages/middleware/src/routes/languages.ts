@@ -12,6 +12,7 @@ import {
 } from "@/services/languages";
 import { registerBulkDelete } from "@/routes/bulkDeleteRoute";
 import { NotFoundError } from "@/utils/errors";
+import { crudDocs, describeFrom, errorResponse } from "@/routes/docResponses";
 
 const languageParams = {
   type: "object",
@@ -68,6 +69,10 @@ const updateLanguageBody = {
   },
 } as const;
 
+const docs = crudDocs("Language", "Language");
+const duplicate = errorResponse("Another language already has this name or ISO code (code `duplicateName`).");
+const builtIn = errorResponse("Built-in languages can't be renamed or deleted (code `builtInImmutable`).");
+
 /** Routes for the "Languages" taxonomy, mounted under `/api/languages`. */
 export async function languageRoutes(app: FastifyInstance): Promise<void> {
   registerBulkDelete(app, "/api/languages", "languages", bulkDeleteLanguages);
@@ -75,13 +80,23 @@ export async function languageRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/languages", {
     schema: {
       tags: ["languages"],
+      summary: "List languages",
+      description: "Every language with its ISO code and bookmark count. Use these ids for language usages and multilingual names.",
     },
+    config: docs.list,
   }, async () => listLanguages());
 
   app.post("/api/languages", {
     schema: {
       tags: ["languages"],
-      body: createLanguageBody,
+      summary: "Create a language",
+      body: describeFrom(createLanguageBody, "Language"),
+    },
+    config: {
+      docResponses: {
+        ...docs.create.docResponses,
+        409: duplicate,
+      },
     },
   }, async (req, reply) => {
     const language = await createLanguage(req.body as CreateLanguageInput);
@@ -91,8 +106,18 @@ export async function languageRoutes(app: FastifyInstance): Promise<void> {
   app.patch("/api/languages/:id", {
     schema: {
       tags: ["languages"],
+      summary: "Update a language",
       params: languageParams,
-      body: updateLanguageBody,
+      body: describeFrom(updateLanguageBody, "Language", {
+        name: "New display name. Must be unique. Refused (403) on a built-in.",
+      }),
+    },
+    config: {
+      docResponses: {
+        ...docs.update.docResponses,
+        403: builtIn,
+        409: duplicate,
+      },
     },
   }, async (req, reply) => {
     const {
@@ -106,7 +131,15 @@ export async function languageRoutes(app: FastifyInstance): Promise<void> {
   app.delete("/api/languages/:id", {
     schema: {
       tags: ["languages"],
+      summary: "Delete a language",
+      description: "Deletes a user-made language AND every language usage and multilingual name in it.",
       params: languageParams,
+    },
+    config: {
+      docResponses: {
+        ...docs.remove.docResponses,
+        403: builtIn,
+      },
     },
   }, async (req, reply) => {
     const {
