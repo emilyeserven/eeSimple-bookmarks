@@ -12,6 +12,7 @@ import {
 } from "@/services/relationshipTypes";
 import { registerBulkDelete } from "@/routes/bulkDeleteRoute";
 import { NotFoundError } from "@/utils/errors";
+import { crudDocs, describeFrom, errorResponse } from "@/routes/docResponses";
 
 const relationshipTypeParams = {
   type: "object",
@@ -71,6 +72,12 @@ const updateRelationshipTypeBody = {
   },
 } as const;
 
+const docs = crudDocs("RelationshipType", "Relationship type");
+const duplicateName = errorResponse("Another relationship type already has this name (code `duplicateName`).");
+const builtIn = errorResponse(
+  "Built-in relationship types can't be renamed or deleted (code `builtInImmutable`). Hiding them is allowed.",
+);
+
 /** Routes for the "Relationship Types" taxonomy, mounted under `/api/relationship-types`. */
 export async function relationshipTypeRoutes(app: FastifyInstance): Promise<void> {
   registerBulkDelete(
@@ -83,13 +90,25 @@ export async function relationshipTypeRoutes(app: FastifyInstance): Promise<void
   app.get("/api/relationship-types", {
     schema: {
       tags: ["relationship-types"],
+      summary: "List relationship types",
+      description: "Every relationship type, including hidden ones, with edge and bookmark counts. Use an id from here when linking two bookmarks.",
     },
+    config: docs.list,
   }, async () => listRelationshipTypes());
 
   app.post("/api/relationship-types", {
     schema: {
       tags: ["relationship-types"],
-      body: createRelationshipTypeBody,
+      summary: "Create a relationship type",
+      body: describeFrom(createRelationshipTypeBody, "RelationshipType", {
+        directional: "Whether the relationship has a direction (parent→child) rather than being symmetric. Defaults to false.",
+      }),
+    },
+    config: {
+      docResponses: {
+        ...docs.create.docResponses,
+        409: duplicateName,
+      },
     },
   }, async (req, reply) => {
     const relationshipType = await createRelationshipType(
@@ -101,8 +120,19 @@ export async function relationshipTypeRoutes(app: FastifyInstance): Promise<void
   app.patch("/api/relationship-types/:id", {
     schema: {
       tags: ["relationship-types"],
+      summary: "Update a relationship type",
+      description: "Partial update. Built-ins can be hidden and reordered but not renamed.",
       params: relationshipTypeParams,
-      body: updateRelationshipTypeBody,
+      body: describeFrom(updateRelationshipTypeBody, "RelationshipType", {
+        name: "New name. Refused (403) on a built-in.",
+      }),
+    },
+    config: {
+      docResponses: {
+        ...docs.update.docResponses,
+        403: builtIn,
+        409: duplicateName,
+      },
     },
   }, async (req, reply) => {
     const {
@@ -119,7 +149,15 @@ export async function relationshipTypeRoutes(app: FastifyInstance): Promise<void
   app.delete("/api/relationship-types/:id", {
     schema: {
       tags: ["relationship-types"],
+      summary: "Delete a relationship type",
+      description: "Deletes a user-made relationship type AND every bookmark relationship that uses it.",
       params: relationshipTypeParams,
+    },
+    config: {
+      docResponses: {
+        ...docs.remove.docResponses,
+        403: builtIn,
+      },
     },
   }, async (req, reply) => {
     const {

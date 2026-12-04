@@ -1,6 +1,8 @@
 import type { BulkDeleteResult } from "@eesimple/types";
 import type { FastifyInstance } from "fastify";
 
+import { bulkDeleteResults, validationError } from "@/routes/docResponses";
+
 const bulkDeleteBody = {
   type: "object",
   required: ["ids"],
@@ -13,6 +15,7 @@ const bulkDeleteBody = {
         type: "string",
         format: "uuid",
       },
+      description: "The ids to delete (UUIDs, at least one).",
     },
   },
 } as const;
@@ -32,7 +35,16 @@ export function registerBulkDelete(
   app.post(`${basePath}/bulk-delete`, {
     schema: {
       tags: [tag],
+      summary: `Delete several ${tag.replace(/-/g, " ")}`,
+      description: "Deletes each id independently with the same guards and cascades as a single delete. "
+        + "Built-ins are skipped, unknown ids reported, and one failure doesn't stop the rest.",
       body: bulkDeleteBody,
+    },
+    config: {
+      docResponses: {
+        200: bulkDeleteResults,
+        400: validationError,
+      },
     },
   }, async (req) => {
     const {

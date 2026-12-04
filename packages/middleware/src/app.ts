@@ -60,6 +60,7 @@ import { tagRoutes } from "@/routes/tags";
 import { websiteRoutes } from "@/routes/websites";
 import { youtubeChannelRoutes } from "@/routes/youtubeChannels";
 import { docResponsesTransform } from "@/routes/docResponses";
+import { docSchemas } from "@/routes/docSchemas.gen";
 
 /**
  * Whether to register the Swagger/OpenAPI docs (`/docs`).
@@ -147,6 +148,10 @@ export async function buildApp(): Promise<FastifyInstance> {
           title: "eeSimple Bookmarks API",
           version: "0.1.0",
           description: API_DESCRIPTION,
+        },
+        // The wire types the route docs reference by name (`typeRef`), generated from `@eesimple/types`.
+        components: {
+          schemas: docSchemas,
         },
         tags: [
           {
