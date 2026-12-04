@@ -256,6 +256,100 @@ const mymindImportBody = {
   },
 } as const;
 
+// Every `InboxPreFillDefaults` field must be listed: the approve body is `additionalProperties: false`,
+// so AJV's `removeAdditional` would silently strip an undeclared one (as it once did `groupIds`).
+const preFillProperties = {
+  categoryId: {
+    type: ["string", "null"],
+  },
+  tagIds: {
+    type: "array",
+    items: {
+      type: "string",
+    },
+  },
+  locationIds: {
+    type: "array",
+    items: {
+      type: "string",
+    },
+  },
+  mediaTypeId: {
+    type: ["string", "null"],
+  },
+  personIds: {
+    type: "array",
+    items: {
+      type: "string",
+    },
+  },
+  groupIds: {
+    type: "array",
+    items: {
+      type: "string",
+    },
+  },
+  numberValues: {
+    type: "array",
+    items: {
+      type: "object",
+      properties: {
+        propertyId: {
+          type: "string",
+        },
+        value: {
+          type: "number",
+        },
+      },
+    },
+  },
+  booleanValues: {
+    type: "array",
+    items: {
+      type: "object",
+      properties: {
+        propertyId: {
+          type: "string",
+        },
+        value: {
+          type: "boolean",
+        },
+      },
+    },
+  },
+  dateTimeValues: {
+    type: "array",
+    items: {
+      type: "object",
+      properties: {
+        propertyId: {
+          type: "string",
+        },
+        value: {
+          type: "string",
+        },
+      },
+    },
+  },
+  choicesValues: {
+    type: "array",
+    items: {
+      type: "object",
+      properties: {
+        propertyId: {
+          type: "string",
+        },
+        values: {
+          type: "array",
+          items: {
+            type: "string",
+          },
+        },
+      },
+    },
+  },
+} as const satisfies Record<keyof InboxPreFillDefaults, unknown>;
+
 /** Imports: content ingest (paste / fetch-URL / upload) plus the Inbox review-queue CRUD. */
 export async function importRoutes(app: FastifyInstance): Promise<void> {
   // Paste HTML or plain text and extract candidate links.
@@ -402,91 +496,7 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
           preFill: {
             type: "object",
             additionalProperties: false,
-            properties: {
-              categoryId: {
-                type: ["string", "null"],
-              },
-              tagIds: {
-                type: "array",
-                items: {
-                  type: "string",
-                },
-              },
-              locationIds: {
-                type: "array",
-                items: {
-                  type: "string",
-                },
-              },
-              mediaTypeId: {
-                type: ["string", "null"],
-              },
-              personIds: {
-                type: "array",
-                items: {
-                  type: "string",
-                },
-              },
-              numberValues: {
-                type: "array",
-                items: {
-                  type: "object",
-                  properties: {
-                    propertyId: {
-                      type: "string",
-                    },
-                    value: {
-                      type: "number",
-                    },
-                  },
-                },
-              },
-              booleanValues: {
-                type: "array",
-                items: {
-                  type: "object",
-                  properties: {
-                    propertyId: {
-                      type: "string",
-                    },
-                    value: {
-                      type: "boolean",
-                    },
-                  },
-                },
-              },
-              dateTimeValues: {
-                type: "array",
-                items: {
-                  type: "object",
-                  properties: {
-                    propertyId: {
-                      type: "string",
-                    },
-                    value: {
-                      type: "string",
-                    },
-                  },
-                },
-              },
-              choicesValues: {
-                type: "array",
-                items: {
-                  type: "object",
-                  properties: {
-                    propertyId: {
-                      type: "string",
-                    },
-                    values: {
-                      type: "array",
-                      items: {
-                        type: "string",
-                      },
-                    },
-                  },
-                },
-              },
-            },
+            properties: preFillProperties,
           },
         },
       },
