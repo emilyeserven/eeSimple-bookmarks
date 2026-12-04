@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import type { LanguageUsageOwnerType, UpdateLanguageUsageEntry } from "@eesimple/types";
 import { LANGUAGE_USAGE_OWNER_TYPES } from "@eesimple/types";
 import { getLanguageUsages, listLanguageUsagesByOwnerType, setLanguageUsages } from "@/services/languageUsages";
+import { describeProps, listOf, obj, validationError } from "@/routes/docResponses";
 
 const ownerParams = {
   type: "object",
@@ -62,12 +63,25 @@ const putBody = {
   },
 } as const;
 
+const usages = listOf("LanguageUsage", "The owner's language usages, in order.");
+
 /** Polymorphic language-usage associations, mounted under `/api/language-usages/:ownerType/:ownerId`. */
 export async function languageUsageRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/language-usages/by-owner-type/:ownerType", {
     schema: {
       tags: ["language-usages"],
+      summary: "List language usages for every owner of a type",
+      description: "A map from owner id to that owner's usages. Owners with none are absent.",
       params: ownerTypeOnlyParams,
+    },
+    config: {
+      docResponses: {
+        200: {
+          ...obj("Usages keyed by owner id.", {}),
+          additionalProperties: usages,
+        },
+        400: validationError,
+      },
     },
   }, async (req) => {
     const {
@@ -79,7 +93,15 @@ export async function languageUsageRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/language-usages/:ownerType/:ownerId", {
     schema: {
       tags: ["language-usages"],
+      summary: "Get an owner's language usages",
+      description: "The languages a bookmark, website, YouTube channel or person uses, each with its level (e.g. Japanese, Subtitles). Empty for none or an unknown id.",
       params: ownerParams,
+    },
+    config: {
+      docResponses: {
+        200: usages,
+        400: validationError,
+      },
     },
   }, async (req) => {
     const {
@@ -92,8 +114,18 @@ export async function languageUsageRoutes(app: FastifyInstance): Promise<void> {
   app.put("/api/language-usages/:ownerType/:ownerId", {
     schema: {
       tags: ["language-usages"],
+      summary: "Replace an owner's language usages",
+      description: "Sets the full list and returns it. An empty `entries` clears it. The owner id isn't checked.",
       params: ownerParams,
-      body: putBody,
+      body: describeProps(putBody, {
+        entries: "Every usage the owner should have: `languageId` + `usageLevelId` (from `/api/language-usage-levels`), optional `translationSourceId` and `note`. Replaces the whole set; order is kept; duplicate language+level pairs are merged.",
+      }),
+    },
+    config: {
+      docResponses: {
+        200: usages,
+        400: validationError,
+      },
     },
   }, async (req) => {
     const {

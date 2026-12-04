@@ -17,6 +17,7 @@ import {
   updateTag,
 } from "@/services/tags";
 import { NotFoundError } from "@/utils/errors";
+import { crudDocs, describeFrom, describeProps, errorResponse, invalidId, listOf, noContent, notFound, typeRef, validationError } from "@/routes/docResponses";
 
 const tagParams = {
   type: "object",
@@ -149,6 +150,12 @@ const reparentPlanBody = {
   },
 } as const;
 
+const docs = crudDocs("Tag", "Tag");
+const tagCycle = errorResponse("The new parent is the tag itself or one of its descendants (code `cycle`).");
+const badReassign = errorResponse(
+  "`reassignTo` is the tag itself, one of its descendants (they are deleted too), or no tag (code `invalidReassignTarget`).",
+);
+
 /** CRUD routes for the tag taxonomy, mounted under `/api/tags`. */
 export async function tagRoutes(app: FastifyInstance): Promise<void> {
   registerBulkDelete(app, "/api/tags", "tags", bulkDeleteTags);
@@ -156,14 +163,36 @@ export async function tagRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/tags/reparent-plan", {
     schema: {
       tags: ["tags"],
-      body: reparentPlanBody,
+      summary: "Apply a tag reorganization plan",
+      description: "Creates the plan's grouping tags, then moves existing tags under them. Failures are per item and never abort the batch: unresolved ids, missing parents and would-be cycles are listed in `notFound`.",
+      body: describeProps(reparentPlanBody, {
+        newTags: "Grouping tags to create first. Each has a `tempId` you make up, a `name`, and a `parentId` (an existing tag id, another `tempId`, or `null`).",
+        moves: "Existing tags to move. `parentId` may be an existing tag id, a `tempId` from `newTags`, or `null` for the top level.",
+      }),
+    },
+    config: {
+      docResponses: {
+        200: typeRef("TagReparentResult"),
+        400: validationError,
+      },
     },
   }, async req => applyTagReparentPlan(req.body as TagReparentPlanInput));
 
   app.post("/api/tags/bulk-reparent", {
     schema: {
       tags: ["tags"],
-      body: bulkReparentBody,
+      summary: "Move several tags under one parent",
+      description: "Moves each tag under `parentId`. Always 200: a tag that would form a cycle, or doesn't exist, reports its own `error`/`not-found` row.",
+      body: describeProps(bulkReparentBody, {
+        ids: "The tags to move.",
+        parentId: "The new parent for every tag, or `null` for the top level. Required: send `null` explicitly.",
+      }),
+    },
+    config: {
+      docResponses: {
+        200: listOf("BulkBookmarkResult", "One result per id, in request order. Check each `status`."),
+        400: validationError,
+      },
     },
   }, async (req) => {
     const {
@@ -176,20 +205,33 @@ export async function tagRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/tags", {
     schema: {
       tags: ["tags"],
+      summary: "List tags",
+      description: "Every tag as a flat list, with bookmark counts. Use `parentId` to rebuild the hierarchy, or call `GET /api/tags/tree`.",
     },
+    config: docs.list,
   }, async () => listTags());
 
   app.get("/api/tags/tree", {
     schema: {
       tags: ["tags"],
+      summary: "Get the tag tree",
+      description: "Every tag nested under its parent (`children`). Roots are the top-level array.",
+    },
+    config: {
+      docResponses: {
+        200: listOf("TagNode", "The root tags, each with its descendants nested in `children`."),
+      },
     },
   }, async () => getTagTree());
 
   app.post("/api/tags", {
     schema: {
       tags: ["tags"],
-      body: createTagBody,
+      summary: "Create a tag",
+      description: "Creates a tag at the top level, or under `parentId`.",
+      body: describeFrom(createTagBody, "Tag"),
     },
+    config: docs.create,
   }, async (req, reply) => {
     const tag = await createTag(req.body as CreateTagInput);
     return reply.code(201).send(tag);
@@ -198,8 +240,18 @@ export async function tagRoutes(app: FastifyInstance): Promise<void> {
   app.patch("/api/tags/:id", {
     schema: {
       tags: ["tags"],
+      summary: "Update a tag",
+      description: "Partial update: rename, move (`parentId`), describe, or set the card/backfill/favorite flags. Moving changes which bookmarks match ancestor tags.",
       params: tagParams,
-      body: updateTagBody,
+      body: describeFrom(updateTagBody, "Tag", {
+        parentId: "New parent tag id, or `null` to move to the top level. Omit to leave it where it is.",
+      }),
+    },
+    config: {
+      docResponses: {
+        ...docs.update.docResponses,
+        400: tagCycle,
+      },
     },
   }, async (req, reply) => {
     const {
@@ -213,8 +265,18 @@ export async function tagRoutes(app: FastifyInstance): Promise<void> {
   app.delete("/api/tags/:id", {
     schema: {
       tags: ["tags"],
+      summary: "Delete a tag and its descendants",
+      description: "Deletes the tag AND every descendant tag. Their bookmark links are dropped unless `reassignTo` names a tag to move them onto. To clear a parent tag's own links without deleting its children, use `DELETE /api/tags/{id}/associations`.",
       params: tagParams,
-      querystring: deleteTagQuery,
+      querystring: describeProps(deleteTagQuery, {
+        reassignTo: "Optional tag id. The deleted tag's (and its descendants') bookmarks and section tag references move onto it first. Without it they are dropped.",
+      }),
+    },
+    config: {
+      docResponses: {
+        ...docs.remove.docResponses,
+        400: badReassign,
+      },
     },
   }, async (req, reply) => {
     const {
@@ -231,7 +293,16 @@ export async function tagRoutes(app: FastifyInstance): Promise<void> {
   app.delete("/api/tags/:id/associations", {
     schema: {
       tags: ["tags"],
+      summary: "Untag every bookmark from a tag",
+      description: "Removes this tag from every bookmark (and from section entries) without deleting the tag. Descendant tags and their links are untouched.",
       params: tagParams,
+    },
+    config: {
+      docResponses: {
+        204: noContent("Removed. No body."),
+        400: invalidId,
+        404: notFound("Tag"),
+      },
     },
   }, async (req, reply) => {
     const {

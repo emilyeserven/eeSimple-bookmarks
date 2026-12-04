@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import type { PlexSearchKind } from "@/services/plex";
 import { fetchPlexPoster, plexEnabledAsync, searchPlexItems } from "@/services/plex";
 import { AppError, NotFoundError } from "@/utils/errors";
+import { describeProps, errorResponse, listOf, notFound, validationError } from "@/routes/docResponses";
 
 const searchQuery = {
   type: "object",
@@ -32,6 +33,8 @@ const ratingKeyQuery = {
   },
 } as const;
 
+const plexOff = errorResponse("Plex is not configured: set its endpoint and token in `PUT /api/app-settings/connectors` (code `storageUnconfigured`).");
+
 /**
  * Plex lookups, mounted under `/api`. The middleware proxies the operator's Plex server so the
  * `X-Plex-Token` never reaches the client — responses carry only the mapped item DTOs.
@@ -40,7 +43,19 @@ export async function plexRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/plex/search", {
     schema: {
       tags: ["connectors"],
-      querystring: searchQuery,
+      summary: "Search Plex",
+      description: "Searches the configured Plex server's libraries. Read-only.",
+      querystring: describeProps(searchQuery, {
+        q: "Search text.",
+        kind: "Only return this kind of item.",
+      }),
+    },
+    config: {
+      docResponses: {
+        200: listOf("PlexItemResult", "Matching items."),
+        400: validationError,
+        503: plexOff,
+      },
     },
   }, async (req, reply) => {
     if (!(await plexEnabledAsync())) {
@@ -58,7 +73,23 @@ export async function plexRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/plex/poster", {
     schema: {
       tags: ["connectors"],
-      querystring: ratingKeyQuery,
+      summary: "Get a Plex item's poster",
+      description: "The poster JPEG, proxied so the token stays on the server.",
+      querystring: describeProps(ratingKeyQuery, {
+        ratingKey: "The Plex item's `ratingKey`, from a search result.",
+      }),
+    },
+    config: {
+      docResponses: {
+        200: {
+          description: "The JPEG bytes.",
+          type: "string",
+          format: "binary",
+        },
+        400: validationError,
+        404: notFound("Poster"),
+        503: plexOff,
+      },
     },
   }, async (req, reply) => {
     if (!(await plexEnabledAsync())) {
