@@ -23,6 +23,7 @@ import {
 } from "@/services/customProperties";
 import { registerBulkDelete } from "@/routes/bulkDeleteRoute";
 import { NotFoundError } from "@/utils/errors";
+import { crudDocs, describeFrom, errorResponse } from "@/routes/docResponses";
 
 const propertyParams = {
   type: "object",
@@ -324,6 +325,11 @@ const updatePropertyBody = {
   },
 } as const;
 
+const docs = crudDocs("CustomProperty", "Custom property");
+const builtIn = errorResponse(
+  "Built-in properties can't be renamed, disabled or deleted (code `builtInImmutable`).",
+);
+
 /** CRUD routes for custom properties, mounted under `/api/custom-properties`. */
 export async function customPropertyRoutes(app: FastifyInstance): Promise<void> {
   registerBulkDelete(app, "/api/custom-properties", "custom-properties", bulkDeleteCustomProperties);
@@ -331,14 +337,23 @@ export async function customPropertyRoutes(app: FastifyInstance): Promise<void> 
   app.get("/api/custom-properties", {
     schema: {
       tags: ["custom-properties"],
+      summary: "List custom properties",
+      description: "Every custom property (the user-defined bookmark fields: numbers, ratings, dates, choices, sections, …) with its type-specific settings. A bookmark's values reference these by `propertyId`.",
     },
+    config: docs.list,
   }, async () => listCustomProperties());
 
   app.post("/api/custom-properties", {
     schema: {
       tags: ["custom-properties"],
-      body: createPropertyBody,
+      summary: "Create a custom property",
+      description: "Only the settings for the chosen `type` matter; the rest are ignored.",
+      body: describeFrom(createPropertyBody, "CustomProperty", {
+        name: "Display name. The slug is derived from it.",
+        type: "What kind of value the property holds. Fixed once created.",
+      }),
     },
+    config: docs.create,
   }, async (req, reply) => {
     const property = await createCustomProperty(req.body as CreateCustomPropertyInput);
     return reply.code(201).send(property);
@@ -347,8 +362,18 @@ export async function customPropertyRoutes(app: FastifyInstance): Promise<void> 
   app.patch("/api/custom-properties/:id", {
     schema: {
       tags: ["custom-properties"],
+      summary: "Update a custom property",
+      description: "Partial update. A built-in property can be configured but not renamed or disabled.",
       params: propertyParams,
-      body: updatePropertyBody,
+      body: describeFrom(updatePropertyBody, "CustomProperty", {
+        name: "New display name; the slug is regenerated. Refused (403) on a built-in.",
+      }),
+    },
+    config: {
+      docResponses: {
+        ...docs.update.docResponses,
+        403: builtIn,
+      },
     },
   }, async (req, reply) => {
     const {
@@ -362,7 +387,15 @@ export async function customPropertyRoutes(app: FastifyInstance): Promise<void> 
   app.delete("/api/custom-properties/:id", {
     schema: {
       tags: ["custom-properties"],
+      summary: "Delete a custom property",
+      description: "Deletes a user-made property AND every bookmark's value for it.",
       params: propertyParams,
+    },
+    config: {
+      docResponses: {
+        ...docs.remove.docResponses,
+        403: builtIn,
+      },
     },
   }, async (req, reply) => {
     const {

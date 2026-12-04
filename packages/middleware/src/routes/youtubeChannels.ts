@@ -23,6 +23,7 @@ import { registerBulkDelete } from "@/routes/bulkDeleteRoute";
 import { deleteObject, getObjectStream, isObjectStoreConfigured } from "@/utils/objectStore";
 import { AppError, ImageTooLargeError, NoFileUploadedError, NotFoundError, StorageUnconfiguredError } from "@/utils/errors";
 import { imageGrabErrorReply } from "@/utils/imageGrabError";
+import { crudDocs, describeFrom, entityImageDocs, errorResponse, num, obj, typeRef } from "@/routes/docResponses";
 
 const channelParams = {
   type: "object",
@@ -104,6 +105,11 @@ const createChannelBody = {
   },
 } as const;
 
+const docs = crudDocs("YouTubeChannel", "Channel");
+const imageDocs = entityImageDocs("Channel", "avatar");
+const noStorage = errorResponse("Object storage isn't configured on this server (code `storageUnconfigured`).");
+const duplicateName = errorResponse("Another channel already has this name (code `duplicateName`).");
+
 /** Routes for the built-in YouTube Channels taxonomy, mounted under `/api/youtube-channels`. */
 export async function youtubeChannelRoutes(app: FastifyInstance): Promise<void> {
   registerBulkDelete(app, "/api/youtube-channels", "youtube-channels", bulkDeleteYouTubeChannels);
@@ -111,7 +117,10 @@ export async function youtubeChannelRoutes(app: FastifyInstance): Promise<void> 
   app.get("/api/youtube-channels", {
     schema: {
       tags: ["youtube-channels"],
+      summary: "List YouTube channels",
+      description: "Every channel with its bookmark count and defaults. Channels are created automatically when a YouTube video is bookmarked.",
     },
+    config: docs.list,
   }, async () => listYouTubeChannels());
 
   // Count of channels currently missing an avatar — backs the Backfill settings page so it doesn't
@@ -119,6 +128,14 @@ export async function youtubeChannelRoutes(app: FastifyInstance): Promise<void> 
   app.get("/api/youtube-channels/missing-image-count", {
     schema: {
       tags: ["youtube-channels"],
+      summary: "Count channels with no avatar",
+    },
+    config: {
+      docResponses: {
+        200: obj("How many channels have no stored avatar.", {
+          count: num("Channels missing an avatar."),
+        }),
+      },
     },
   }, async () => ({
     count: await countMissingChannelImages(),
@@ -129,6 +146,15 @@ export async function youtubeChannelRoutes(app: FastifyInstance): Promise<void> 
   app.post("/api/youtube-channels/backfill-images", {
     schema: {
       tags: ["youtube-channels"],
+      summary: "Start fetching avatars for every channel missing one",
+      description: "Starts a background job and returns at once (202). Poll `GET /api/youtube-channels/backfill-images/status` until `status` is `done`.",
+    },
+    config: {
+      docResponses: {
+        202: typeRef("AutoFetchJobStatus", "Started. The job's status (`running`)."),
+        409: errorResponse("A backfill job is already running (code `conflict`)."),
+        503: noStorage,
+      },
     },
   }, async (_req, reply) => {
     if (!isObjectStoreConfigured()) {
@@ -167,6 +193,13 @@ export async function youtubeChannelRoutes(app: FastifyInstance): Promise<void> 
   app.get("/api/youtube-channels/backfill-images/status", {
     schema: {
       tags: ["youtube-channels"],
+      summary: "Get the avatar backfill job's status",
+    },
+    config: {
+      docResponses: {
+        200: typeRef("AutoFetchJobStatus"),
+        503: noStorage,
+      },
     },
   }, async () => {
     if (!isObjectStoreConfigured()) {
@@ -178,7 +211,18 @@ export async function youtubeChannelRoutes(app: FastifyInstance): Promise<void> 
   app.post("/api/youtube-channels", {
     schema: {
       tags: ["youtube-channels"],
-      body: createChannelBody,
+      summary: "Create a YouTube channel",
+      description: "Usually unnecessary: bookmarking a video creates its channel. The channel key comes from `channelUrl`.",
+      body: describeFrom(createChannelBody, "CreateYouTubeChannelInput", {
+        description: "Free-text description.",
+      }),
+    },
+    config: {
+      docResponses: {
+        ...docs.create.docResponses,
+        400: errorResponse("Schema validation failed, or `channelUrl` isn't a YouTube channel URL (code `validation`)."),
+        409: errorResponse("A channel with this key already exists (code `duplicateChannelKey`)."),
+      },
     },
   }, async (req, reply) => {
     // A duplicate throws `DuplicateChannelKeyError` (409, code `duplicateChannelKey`) from the
@@ -190,8 +234,19 @@ export async function youtubeChannelRoutes(app: FastifyInstance): Promise<void> 
   app.patch("/api/youtube-channels/:id", {
     schema: {
       tags: ["youtube-channels"],
+      summary: "Update a YouTube channel",
+      description: "Partial update. List fields (`selfIds`, `tagIds`, `websiteIds`, `groupIds`, `labeledWebsites`) REPLACE the whole list.",
       params: channelParams,
-      body: updateChannelBody,
+      body: describeFrom(updateChannelBody, "UpdateYouTubeChannelInput", {
+        name: "New display name; must be unique among channels.",
+        description: "Free-text description. `null` clears it.",
+      }),
+    },
+    config: {
+      docResponses: {
+        ...docs.update.docResponses,
+        409: duplicateName,
+      },
     },
   }, async (req, reply) => {
     const {
@@ -205,8 +260,11 @@ export async function youtubeChannelRoutes(app: FastifyInstance): Promise<void> 
   app.delete("/api/youtube-channels/:id", {
     schema: {
       tags: ["youtube-channels"],
+      summary: "Delete a YouTube channel",
+      description: "Deletes the channel and its avatar. Its bookmarks stay, unlinked.",
       params: channelParams,
     },
+    config: docs.remove,
   }, async (req, reply) => {
     const {
       id,
@@ -225,9 +283,12 @@ export async function youtubeChannelRoutes(app: FastifyInstance): Promise<void> 
   app.post("/api/youtube-channels/:id/image", {
     schema: {
       tags: ["youtube-channels"],
+      summary: "Upload a channel's avatar",
+      description: "Multipart upload of one image file. Replaces any existing avatar.",
       params: channelParams,
       consumes: ["multipart/form-data"],
     },
+    config: imageDocs.upload,
   }, async (req, reply) => {
     const {
       id,
@@ -269,8 +330,11 @@ export async function youtubeChannelRoutes(app: FastifyInstance): Promise<void> 
   app.post("/api/youtube-channels/:id/image/auto", {
     schema: {
       tags: ["youtube-channels"],
+      summary: "Fetch and store a channel's avatar",
+      description: "Fetches the avatar from the channel's public page (its `og:image`) and stores it. YouTube often blocks this (502 `blocked`): retry later.",
       params: channelParams,
     },
+    config: imageDocs.auto,
   }, async (req, reply) => {
     const {
       id,
@@ -298,8 +362,10 @@ export async function youtubeChannelRoutes(app: FastifyInstance): Promise<void> 
   app.get("/api/youtube-channels/:id/image/source-preview", {
     schema: {
       tags: ["youtube-channels"],
+      summary: "Preview the avatar auto-capture would grab",
       params: channelParams,
     },
+    config: imageDocs.sourcePreview,
   }, async (req, reply) => {
     const {
       id,
@@ -317,8 +383,10 @@ export async function youtubeChannelRoutes(app: FastifyInstance): Promise<void> 
   app.delete("/api/youtube-channels/:id/image", {
     schema: {
       tags: ["youtube-channels"],
+      summary: "Remove a channel's avatar",
       params: channelParams,
     },
+    config: imageDocs.remove,
   }, async (req, reply) => {
     const {
       id,
@@ -335,8 +403,11 @@ export async function youtubeChannelRoutes(app: FastifyInstance): Promise<void> 
   app.get("/api/youtube-channels/:id/image", {
     schema: {
       tags: ["youtube-channels"],
+      summary: "Get a channel's avatar image",
+      description: "Streams the stored avatar bytes.",
       params: channelParams,
     },
+    config: imageDocs.serve,
   }, async (req, reply) => {
     const {
       id,
