@@ -10,6 +10,7 @@ import { getPlexMachineIdentifier, plexEnabledAsync } from "@/services/plex";
 import { getActiveHostedEndpoint, getActiveKavitaEndpoint, getActiveKavitaSidebarUrl, getActivePlexEndpoint, getDecryptedCartoApiKey, getYoutubeEmbedUsesNoCookie } from "@/services/appSettings";
 import { youtubeApiEnabledAsync } from "@/services/youtube";
 import { isObjectStoreConfigured } from "@/utils/objectStore";
+import { typeRef } from "@/routes/docResponses";
 
 /**
  * Connector status, mounted under `/api`. Reports which optional/gated metadata connectors are
@@ -26,6 +27,13 @@ export async function connectorsRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/connectors", {
     schema: {
       tags: ["connectors"],
+      summary: "Get connector status",
+      description: "Which optional connectors are configured (hosted metadata, YouTube, Instagram, object storage, ArchiveBox, Kavita, Plex, geocoding, Wikidata). Only booleans and non-secret base URLs, except `basemap.cartoApiKey`, which the browser needs for map tiles. To change them, use `PUT /api/app-settings/connectors`.",
+    },
+    config: {
+      docResponses: {
+        200: typeRef("ConnectorsStatus"),
+      },
     },
   }, async (): Promise<ConnectorsStatus> => {
     const archiveUrl = await archiveBoxBaseUrl();

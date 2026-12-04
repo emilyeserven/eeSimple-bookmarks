@@ -30,6 +30,218 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "A queued/in-flight reel-archive job as surfaced by `GET /api/reel-archive/active` — the minimal\nshape the header progress indicator needs. Dropped from the list once it reaches\n`complete`/`failed`."
   },
+  "AdvancedSettings": {
+    "type": "object",
+    "properties": {
+      "coolifyLinkEnabled": {
+        "type": "boolean",
+        "description": "Show a sidebar link to the Coolify dashboard at `coolifyUrl`."
+      },
+      "coolifyUrl": {
+        "type": "string",
+        "description": "Coolify dashboard URL, or `\"\"` when unset."
+      },
+      "docsLinkEnabled": {
+        "type": "boolean",
+        "description": "Show a sidebar link to the API docs (`/docs`)."
+      },
+      "storybookLinkEnabled": {
+        "type": "boolean",
+        "description": "Show a sidebar link to Storybook."
+      },
+      "drizzleGatewayLinkEnabled": {
+        "type": "boolean",
+        "description": "Show a sidebar link to Drizzle Gateway at `drizzleGatewayUrl`."
+      },
+      "drizzleGatewayUrl": {
+        "type": "string",
+        "description": "Drizzle Gateway URL, or `\"\"` when unset."
+      },
+      "githubLinkEnabled": {
+        "type": "boolean",
+        "description": "Show a sidebar link to the GitHub repository."
+      }
+    },
+    "required": [
+      "coolifyLinkEnabled",
+      "coolifyUrl",
+      "docsLinkEnabled",
+      "storybookLinkEnabled",
+      "drizzleGatewayLinkEnabled",
+      "drizzleGatewayUrl",
+      "githubLinkEnabled"
+    ],
+    "description": "The subset of `AppSettings` that drives the opt-in \"Advanced\" sidebar links (Coolify, docs,\nStorybook), edited on the Advanced settings page. Persisted server-side so the choices stick\nacross devices and browsers, rather than living only in per-device local storage."
+  },
+  "AiAutotagApplyResult": {
+    "type": "object",
+    "properties": {
+      "updated": {
+        "type": "number",
+        "description": "Bookmarks that had at least one tag unioned onto them."
+      },
+      "notFound": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Ids present in the pasted JSON that matched no bookmark."
+      },
+      "tagsCreated": {
+        "type": "number",
+        "description": "Tags newly created while resolving suggested tag names."
+      }
+    },
+    "required": [
+      "updated",
+      "notFound",
+      "tagsCreated"
+    ],
+    "description": "Outcome of applying AI autotags: how many bookmarks were tagged, which ids matched nothing, and how many tags were newly created."
+  },
+  "AiAutotagSettings": {
+    "type": "object",
+    "properties": {
+      "aiAutotagPrompt": {
+        "type": "string",
+        "description": "Prompt template placed at the top of the generated auto-tag prompt."
+      },
+      "aiAutotagIncludeExistingTags": {
+        "type": "boolean",
+        "description": "When true, the generated prompt lists the user's existing tags so the AI reuses them where relevant."
+      }
+    },
+    "required": [
+      "aiAutotagPrompt",
+      "aiAutotagIncludeExistingTags"
+    ],
+    "description": "AI Autotag settings: the reusable prompt template and whether to include the user's existing tags."
+  },
+  "AiBulkEditSettings": {
+    "type": "object",
+    "properties": {
+      "aiBulkEditPrompt": {
+        "type": "string",
+        "description": "Prompt template placed at the top of the generated bulk-edit prompt."
+      },
+      "aiBulkEditExcludedTagIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Tag ids the AI must not use; removed from the prompt vocabulary and named in a \"do NOT use\" line."
+      },
+      "aiBulkEditPreferLeafTags": {
+        "type": "boolean",
+        "description": "When true (the default), parent tags (any tag with sub-tags) are dropped from the vocabulary and\nthe AI is told to prefer the most specific (leaf) tag."
+      }
+    },
+    "required": [
+      "aiBulkEditPrompt",
+      "aiBulkEditExcludedTagIds",
+      "aiBulkEditPreferLeafTags"
+    ],
+    "description": "AI Bulk Edit settings: the reusable prompt template shown at the top of the generated multi-\nbookmark field-update prompt on the AI Bulk Edit action page. Mirrors `BookmarkAiUpdateSettings`."
+  },
+  "AiPromptBuilderSettings": {
+    "type": "object",
+    "properties": {
+      "aiPromptBuilderPrompt": {
+        "type": "string",
+        "description": "The stored preamble; empty falls back to the client's built-in default instructions."
+      }
+    },
+    "required": [
+      "aiPromptBuilderPrompt"
+    ],
+    "description": "AI Prompt Builder settings: the reusable preamble prepended to the generated \"ask an AI about\nthese bookmarks\" prompt on the AI Prompt Builder action page. The read-only sibling of\n`AiBulkEditSettings` — the builder never parses a reply back, so there is nothing else to store."
+  },
+  "AiSummarizationSettings": {
+    "type": "object",
+    "properties": {
+      "aiSummarizationPrompt": {
+        "type": "string",
+        "description": "Prompt template placed at the top of the generated summarization prompt."
+      },
+      "aiSummarizationSuggestTags": {
+        "type": "boolean",
+        "description": "When true, the generated prompt also asks the AI to suggest tags for each bookmark."
+      }
+    },
+    "required": [
+      "aiSummarizationPrompt",
+      "aiSummarizationSuggestTags"
+    ],
+    "description": "The AI summarization settings: a stored prompt used to summarize queued bookmarks."
+  },
+  "AiSummaryApplyResult": {
+    "type": "object",
+    "properties": {
+      "updated": {
+        "type": "number",
+        "description": "Bookmarks whose description was written and status set to \"Summarized by AI\"."
+      },
+      "notFound": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Ids present in the pasted JSON that matched no bookmark."
+      },
+      "tagsCreated": {
+        "type": "number",
+        "description": "Tags newly created while resolving suggested tag names."
+      }
+    },
+    "required": [
+      "updated",
+      "notFound",
+      "tagsCreated"
+    ],
+    "description": "Outcome of applying AI summaries: how many bookmarks were updated, which ids matched nothing, and how many tags were newly created."
+  },
+  "AiSummaryQueueItem": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "url": {
+        "type": "string",
+        "nullable": true
+      },
+      "title": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "url",
+      "title"
+    ],
+    "description": "A bookmark in the \"AI Summary Queue\" — the minimal shape needed to build a summarization prompt."
+  },
+  "AiUntaggedBookmark": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "url": {
+        "type": "string",
+        "nullable": true
+      },
+      "title": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "url",
+      "title"
+    ],
+    "description": "An untagged bookmark offered to the AI Autotag prompt — the minimal shape needed to build the prompt."
+  },
   "AttachOrphanInput": {
     "type": "object",
     "properties": {
@@ -343,6 +555,343 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "createdAt"
     ],
     "description": "A rule that prefills the Add-Bookmark form: when a bookmark matches the rule's `conditions`,\nthe rule's category, tags, and custom-property values are suggested in the form."
+  },
+  "AutomationSettings": {
+    "type": "object",
+    "properties": {
+      "autoFetchTitle": {
+        "type": "boolean",
+        "description": "When on, the Add Bookmark form fetches the page title as soon as a URL is entered."
+      },
+      "autoFetchImage": {
+        "type": "boolean",
+        "description": "When on, the Add Bookmark form fetches the page's preview image as soon as a URL is entered."
+      },
+      "autoApplyTitleTags": {
+        "type": "boolean",
+        "description": "When on, saving a bookmark whose title contains a tag's name auto-applies that tag."
+      },
+      "autoApplyTitleLocations": {
+        "type": "boolean",
+        "description": "When on, saving a bookmark whose title contains a location's name auto-applies that location."
+      },
+      "shareBypassInbox": {
+        "type": "boolean",
+        "description": "When on, quick-saves from the PWA share target skip the Inbox and are added directly as bookmarks."
+      },
+      "defaultCategoryId": {
+        "type": "string",
+        "nullable": true,
+        "description": "App-configured fallback category for new/uncategorized bookmarks; null = use the seeded built-in."
+      }
+    },
+    "required": [
+      "autoFetchTitle",
+      "autoFetchImage",
+      "autoApplyTitleTags",
+      "autoApplyTitleLocations",
+      "shareBypassInbox",
+      "defaultCategoryId"
+    ],
+    "description": "The subset of `AppSettings` that drives add-bookmark automation. Persisted server-side so\nthe behavior choices follow the user across devices."
+  },
+  "BackupDestinationCheck": {
+    "type": "object",
+    "properties": {
+      "ok": {
+        "type": "boolean"
+      },
+      "error": {
+        "type": "string",
+        "nullable": true,
+        "description": "Why the check failed, in English; null when it passed."
+      },
+      "location": {
+        "type": "string",
+        "description": "Test file only: where `hello.txt` was written (e.g. `my-laptop:eesimple-backups/hello.txt`)."
+      },
+      "sentAt": {
+        "type": "string",
+        "description": "Test file only: the timestamp written into the file (ISO)."
+      }
+    },
+    "required": [
+      "ok",
+      "error"
+    ],
+    "description": "Result of `POST /api/backups/test` and `POST /api/backups/test-file`: whether the destination answered."
+  },
+  "BackupFile": {
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string"
+      },
+      "size": {
+        "type": "number"
+      },
+      "lastModified": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "key",
+      "size",
+      "lastModified"
+    ],
+    "description": "One database dump stored at the destination."
+  },
+  "BackupFileList": {
+    "type": "object",
+    "properties": {
+      "files": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/BackupFile"
+        }
+      },
+      "error": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "files",
+      "error"
+    ],
+    "description": "`GET /api/backups/files`: the stored dumps, or why the destination couldn't be listed."
+  },
+  "BackupRun": {
+    "type": "object",
+    "properties": {
+      "trigger": {
+        "type": "string",
+        "enum": [
+          "schedule",
+          "manual"
+        ]
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "failed",
+          "running",
+          "succeeded"
+        ]
+      },
+      "startedAt": {
+        "type": "string"
+      },
+      "finishedAt": {
+        "type": "string",
+        "nullable": true
+      },
+      "dumpKey": {
+        "type": "string",
+        "nullable": true,
+        "description": "Where the dump was stored (file path or object key), once uploaded."
+      },
+      "dumpBytes": {
+        "type": "number",
+        "nullable": true
+      },
+      "imagesCopied": {
+        "type": "number",
+        "description": "Images copied to the destination this run (only new ones are copied)."
+      },
+      "prunedCount": {
+        "type": "number",
+        "description": "Old dumps deleted by the retention prune."
+      },
+      "error": {
+        "type": "string",
+        "nullable": true,
+        "description": "Why the run failed, in English (shown verbatim on the settings page)."
+      }
+    },
+    "required": [
+      "trigger",
+      "status",
+      "startedAt",
+      "finishedAt",
+      "dumpKey",
+      "dumpBytes",
+      "imagesCopied",
+      "prunedCount",
+      "error"
+    ],
+    "description": "The outcome of one backup run, kept for the most recent run."
+  },
+  "BackupSettings": {
+    "type": "object",
+    "properties": {
+      "enabled": {
+        "type": "boolean",
+        "description": "Whether the schedule is active. \"Back up now\" works either way once a destination is set."
+      },
+      "frequency": {
+        "type": "string",
+        "enum": [
+          "daily",
+          "weekly",
+          "every12h",
+          "every6h"
+        ]
+      },
+      "time": {
+        "type": "string",
+        "description": "Time of day (`HH:MM`, 24-hour) for daily and weekly backups."
+      },
+      "weekday": {
+        "type": "number",
+        "description": "Day of the week for weekly backups: 0 = Sunday … 6 = Saturday."
+      },
+      "timezone": {
+        "type": "string",
+        "description": "IANA time zone the time is read in, e.g. `America/New_York`. The page fills in the browser's."
+      },
+      "retention": {
+        "type": "number",
+        "description": "How many database dumps to keep at the destination; older ones are deleted after each run."
+      },
+      "includeImages": {
+        "type": "boolean",
+        "description": "Also copy new files from the image bucket to the destination."
+      },
+      "destinationType": {
+        "type": "string",
+        "enum": [
+          "sftp",
+          "s3"
+        ]
+      },
+      "sftpHost": {
+        "type": "string",
+        "description": "SFTP: the other computer's address, e.g. its Tailscale name `my-laptop` or IP `100.x.y.z`."
+      },
+      "sftpPort": {
+        "type": "number"
+      },
+      "sftpUsername": {
+        "type": "string"
+      },
+      "sftpPath": {
+        "type": "string",
+        "description": "SFTP: the folder to put backups in, absolute or relative to the user's home folder."
+      },
+      "sftpAuthMethod": {
+        "type": "string",
+        "enum": [
+          "password",
+          "key"
+        ]
+      },
+      "sftpPasswordSet": {
+        "type": "boolean",
+        "description": "SFTP: whether a password is stored. The value itself is never returned."
+      },
+      "sftpPublicKey": {
+        "type": "string",
+        "description": "SFTP: the app's own public key (OpenSSH format) to add to the other computer, once generated."
+      },
+      "sftpHostFingerprint": {
+        "type": "string",
+        "description": "SFTP: the other computer's host-key fingerprint (`SHA256:…`), remembered on the first successful\nconnection and checked on every later one, so a different machine can't pose as it. Cleared when\nthe host changes."
+      },
+      "s3Endpoint": {
+        "type": "string",
+        "description": "S3: API endpoint, e.g. `http://100.101.102.103:3900`."
+      },
+      "s3Region": {
+        "type": "string",
+        "description": "S3: region (Garage's default is `garage`)."
+      },
+      "s3Bucket": {
+        "type": "string"
+      },
+      "s3Prefix": {
+        "type": "string",
+        "description": "S3: key prefix (folder) inside the bucket."
+      },
+      "s3AccessKeyId": {
+        "type": "string"
+      },
+      "s3SecretAccessKeySet": {
+        "type": "boolean",
+        "description": "S3: whether a secret access key is stored. The value itself is never returned."
+      },
+      "encryptionEnabled": {
+        "type": "boolean",
+        "description": "Whether `APP_SECRET` is set, so passwords and keys are encrypted at rest."
+      }
+    },
+    "required": [
+      "enabled",
+      "frequency",
+      "time",
+      "weekday",
+      "timezone",
+      "retention",
+      "includeImages",
+      "destinationType",
+      "sftpHost",
+      "sftpPort",
+      "sftpUsername",
+      "sftpPath",
+      "sftpAuthMethod",
+      "sftpPasswordSet",
+      "sftpPublicKey",
+      "sftpHostFingerprint",
+      "s3Endpoint",
+      "s3Region",
+      "s3Bucket",
+      "s3Prefix",
+      "s3AccessKeyId",
+      "s3SecretAccessKeySet",
+      "encryptionEnabled"
+    ],
+    "description": "Backup configuration from `GET /api/app-settings/backups`. Never carries a password or private key."
+  },
+  "BackupStatus": {
+    "type": "object",
+    "properties": {
+      "lastRun": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BackupRun"
+          }
+        ],
+        "nullable": true,
+        "description": "The most recent run, or null before the first one."
+      },
+      "running": {
+        "type": "boolean",
+        "description": "Whether a run is in progress right now."
+      },
+      "nextRunAt": {
+        "type": "string",
+        "nullable": true,
+        "description": "When the schedule fires next (ISO), or null when the schedule is off."
+      },
+      "pgDumpVersion": {
+        "type": "string",
+        "nullable": true,
+        "description": "The `pg_dump --version` output, or null when `pg_dump` isn't installed on the server."
+      },
+      "destinationConfigured": {
+        "type": "boolean",
+        "description": "Whether every field the chosen destination needs is filled in."
+      }
+    },
+    "required": [
+      "lastRun",
+      "running",
+      "nextRunAt",
+      "pgDumpVersion",
+      "destinationConfigured"
+    ],
+    "description": "Live backup state from `GET /api/backups/status`."
   },
   "Bookmark": {
     "type": "object",
@@ -797,6 +1346,122 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "A single saved bookmark."
   },
+  "BookmarkAddFormAdvancedRule": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "description": "Stable id (client-generated), used as the React key and for update/delete."
+      },
+      "name": {
+        "type": "string",
+        "description": "Optional human label shown in the settings list; falls back to a generated summary when absent."
+      },
+      "conditions": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ConditionGroup"
+          }
+        ],
+        "description": "The condition tree that gates this rule (empty tree = matches nothing, so the rule is inert)."
+      },
+      "standardFieldPlacements": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string",
+          "enum": [
+            "default",
+            "advanced",
+            "hidden"
+          ]
+        },
+        "description": "Sparse: only the standard fields this rule repositions. A field absent here inherits the base placement."
+      },
+      "propertyPlacements": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string",
+          "enum": [
+            "default",
+            "advanced",
+            "hidden"
+          ]
+        },
+        "description": "Sparse: only the property slugs (built-in detail OR user custom) this rule repositions."
+      },
+      "sortOrder": {
+        "type": "number",
+        "description": "Lower runs first; a later (higher `sortOrder`) matching rule wins a field, matching autofill's last-writer merge."
+      }
+    },
+    "required": [
+      "id",
+      "conditions",
+      "standardFieldPlacements",
+      "propertyPlacements",
+      "sortOrder"
+    ],
+    "description": "A conditional placement override for the *create* form. When `conditions` match the\nin-progress bookmark (evaluated live against the partially-filled form via\n`applyAdvancedRules`), the rule's sparse placement maps are overlaid on top of the base\nsettings — so, e.g., \"if Media Type is Book, show Page Progress in the main area.\" Reuses the shared\ncondition tree (the same Filter builder autofill rules and card display rules use)."
+  },
+  "BookmarkAddFormSettings": {
+    "type": "object",
+    "properties": {
+      "standardFieldPlacements": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string",
+          "enum": [
+            "default",
+            "advanced",
+            "hidden"
+          ]
+        },
+        "description": "Placement for each standard field, keyed by field."
+      },
+      "builtInPropertyPlacements": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string",
+          "enum": [
+            "default",
+            "advanced",
+            "hidden"
+          ]
+        },
+        "description": "Placement for each built-in detail custom-property slug, keyed by slug."
+      },
+      "advancedRules": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/BookmarkAddFormAdvancedRule"
+        },
+        "description": "Conditional placement overrides applied on the *create* form when their conditions match the\nin-progress bookmark. Empty by default. Create-mode only — edit surfaces never read them."
+      },
+      "revealAutofilledInMain": {
+        "type": "boolean",
+        "description": "When true, any field a URL/title automation just filled (an Autofill Rule's category/tags/\nlocations/property values, or the URL metadata scan's title/description/people/image) is lifted\ninto the main area of the *create* form regardless of its configured Advanced/Hidden placement,\nso the user can see what the automation did without expanding Advanced. Create-mode only; the\ncategory/media-type scope lock and `hiddenFromForm` still gate visibility. Defaults to `false`."
+      }
+    },
+    "required": [
+      "standardFieldPlacements",
+      "builtInPropertyPlacements",
+      "advancedRules",
+      "revealAutofilledInMain"
+    ]
+  },
+  "BookmarkAiUpdateSettings": {
+    "type": "object",
+    "properties": {
+      "bookmarkAiUpdatePrompt": {
+        "type": "string",
+        "description": "Prompt template placed at the top of the generated field-update prompt."
+      }
+    },
+    "required": [
+      "bookmarkAiUpdatePrompt"
+    ],
+    "description": "Bookmark AI Update settings: the reusable prompt template shown at the top of the generated\nfield-update prompt on the bookmark edit AI tab. Mirrors `TagReparentSettings`."
+  },
   "BookmarkBooleanValue": {
     "type": "object",
     "properties": {
@@ -812,6 +1477,15 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "value"
     ],
     "description": "A boolean custom property value carried on a bookmark."
+  },
+  "BookmarkCardThumbnailSize": {
+    "type": "string",
+    "enum": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "description": "Bookmark card thumbnail size preference (image-left/row card layout)."
   },
   "BookmarkChoicesValue": {
     "type": "object",
@@ -848,6 +1522,33 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "value"
     ],
     "description": "A date/time custom property value carried on a bookmark. The `value` is the canonical string\nencoding for the property's `DateTimeFormat` (`\"YYYY-MM-DD\"`, `\"HH:MM\"`, or\n`\"YYYY-MM-DDTHH:MM\"`)."
+  },
+  "BookmarkDetailImageSize": {
+    "type": "string",
+    "enum": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "description": "Bookmark detail page image size preference."
+  },
+  "BookmarkDetailLayout": {
+    "type": "string",
+    "enum": [
+      "single",
+      "tabbed"
+    ],
+    "description": "Bookmark detail page layout: single stacked column (default) or vertical-tabbed sections."
+  },
+  "BookmarkDetailVideoSize": {
+    "type": "string",
+    "enum": [
+      "standard",
+      "half",
+      "twoThirds",
+      "fullwidth"
+    ],
+    "description": "Bookmark detail page video size: constrained side-by-side, half/two-thirds stacked, or full-width stacked."
   },
   "BookmarkFieldSort": {
     "type": "object",
@@ -936,6 +1637,123 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "parentId"
     ],
     "description": "Lightweight shape carried on a bookmark (or other owner) — enough to render and link."
+  },
+  "BookmarkGraphSettings": {
+    "type": "object",
+    "properties": {
+      "weights": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BookmarkGraphWeights"
+          }
+        ],
+        "description": "How much each shared dimension counts, from 0 (off) to 3 (high)."
+      },
+      "maxRelated": {
+        "type": "number",
+        "description": "Maximum number of related bookmarks to show."
+      },
+      "showSecondLayer": {
+        "type": "boolean",
+        "description": "Whether the graph opens with every layer-1 peer's own related ring already expanded."
+      }
+    },
+    "required": [
+      "weights",
+      "maxRelated",
+      "showSecondLayer"
+    ],
+    "description": "The subset of `AppSettings` that drives the \"Related bookmarks\" list on a bookmark's View\npage: a weight per relatedness dimension and how many related cards to show. Related score =\nΣ (weight × overlap). Persisted server-side so the choices follow the user across devices."
+  },
+  "BookmarkGraphWeight": {
+    "type": "number",
+    "enum": [
+      0,
+      2,
+      3,
+      1
+    ],
+    "description": "Weight of a single relatedness dimension in the Bookmark Graph: Off / Low / Medium / High."
+  },
+  "BookmarkGraphWeights": {
+    "type": "object",
+    "properties": {
+      "tags": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BookmarkGraphWeight"
+          }
+        ],
+        "description": "Shared tags."
+      },
+      "category": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BookmarkGraphWeight"
+          }
+        ],
+        "description": "Same category."
+      },
+      "mediaType": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BookmarkGraphWeight"
+          }
+        ],
+        "description": "Same media type."
+      },
+      "genreMoods": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BookmarkGraphWeight"
+          }
+        ],
+        "description": "Shared genres & moods."
+      },
+      "people": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BookmarkGraphWeight"
+          }
+        ],
+        "description": "Shared people (individual creators)."
+      },
+      "groups": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BookmarkGraphWeight"
+          }
+        ],
+        "description": "Shared groups (group creators)."
+      },
+      "website": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BookmarkGraphWeight"
+          }
+        ],
+        "description": "Same website."
+      },
+      "youtubeChannel": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BookmarkGraphWeight"
+          }
+        ],
+        "description": "Same YouTube channel."
+      }
+    },
+    "required": [
+      "tags",
+      "category",
+      "mediaType",
+      "genreMoods",
+      "people",
+      "groups",
+      "website",
+      "youtubeChannel"
+    ],
+    "description": "The dimensions the Bookmark Graph scores two bookmarks' relatedness across."
   },
   "BookmarkGroup": {
     "type": "object",
@@ -2940,6 +3758,293 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "Any node in a condition tree."
   },
+  "ConnectorsAppSettings": {
+    "type": "object",
+    "properties": {
+      "hostedMetadataEndpoint": {
+        "type": "string"
+      },
+      "hostedMetadataProvider": {
+        "type": "string"
+      },
+      "hostedMetadataApiKeySet": {
+        "type": "boolean",
+        "description": "Whether an API key is stored (encrypted or plain); the raw value is never returned."
+      },
+      "encryptionEnabled": {
+        "type": "boolean",
+        "description": "Whether `APP_SECRET` is configured so keys are encrypted at rest."
+      },
+      "archiveBoxEndpoint": {
+        "type": "string",
+        "description": "Base URL of the ArchiveBox instance (e.g. `http://localhost:8000`), or `\"\"` when unset."
+      },
+      "kavitaEndpoint": {
+        "type": "string",
+        "description": "Base URL of the Kavita instance (e.g. `http://localhost:5000`), or `\"\"` when unset."
+      },
+      "kavitaSidebarUrl": {
+        "type": "string",
+        "description": "Optional browser-facing URL for the sidebar's Kavita link-out, when the person's browser reaches\nKavita at a different address than the middleware container does (e.g. a MagicDNS hostname vs a\nLAN/tailnet IP). `\"\"` when unset — the sidebar link then falls back to `kavitaEndpoint`."
+      },
+      "kavitaApiKeySet": {
+        "type": "boolean",
+        "description": "Whether a Kavita API key is stored (encrypted or plain); the raw value is never returned."
+      },
+      "plexEndpoint": {
+        "type": "string",
+        "description": "Base URL of the Plex instance (e.g. `http://localhost:32400`), or `\"\"` when unset."
+      },
+      "plexTokenSet": {
+        "type": "boolean",
+        "description": "Whether a Plex token is stored (encrypted or plain); the raw value is never returned."
+      },
+      "youtubeApiKeySet": {
+        "type": "boolean",
+        "description": "Whether a YouTube Data API v3 key is stored (encrypted or plain); the raw value is never returned."
+      },
+      "cartoApiKeySet": {
+        "type": "boolean",
+        "description": "Whether a CARTO basemap API key is stored (encrypted or plain). This settings payload never\nreturns the raw value; the key itself is served — by design — on `GET /api/connectors`, since\nthe browser needs it to build the map's tile URL (see `ConnectorsStatus.basemap`)."
+      },
+      "imageUrlBlacklist": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Patterns that exclude matching candidate images from a URL scan. Each entry is a case-insensitive\nsubstring, or a simple `*` glob (e.g. `*.doubleclick.net/*`). Applied to every candidate image\n(Instagram, oEmbed, article scrape) before it reaches the Add Bookmark picker."
+      },
+      "useNoCookieYoutubeEmbeds": {
+        "type": "boolean",
+        "description": "Whether YouTube embeds use the privacy-enhanced `youtube-nocookie.com` host (`true`, the\ndefault) or plain `youtube.com` (`false`)."
+      }
+    },
+    "required": [
+      "hostedMetadataEndpoint",
+      "hostedMetadataProvider",
+      "hostedMetadataApiKeySet",
+      "encryptionEnabled",
+      "archiveBoxEndpoint",
+      "kavitaEndpoint",
+      "kavitaSidebarUrl",
+      "kavitaApiKeySet",
+      "plexEndpoint",
+      "plexTokenSet",
+      "youtubeApiKeySet",
+      "cartoApiKeySet",
+      "imageUrlBlacklist",
+      "useNoCookieYoutubeEmbeds"
+    ],
+    "description": "Hosted-metadata connector settings from `GET /api/app-settings/connectors`. Never exposes the raw key."
+  },
+  "ConnectorsStatus": {
+    "type": "object",
+    "properties": {
+      "hostedMetadata": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "provider": {
+            "type": "string",
+            "nullable": true
+          },
+          "baseUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "enabled",
+          "provider",
+          "baseUrl"
+        ],
+        "description": "Hosted metadata provider (Microlink/iframely/opengraph, or a self-hosted Browserless) — active\nonly when its env vars are set. The base URL is not a secret and is returned so the client can\nbuild a link-out to the provider's instance (e.g. the Browserless debugger UI)."
+      },
+      "youtubeDataApi": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "description": "YouTube Data API v3 — active only when `YOUTUBE_API_KEY` is set (else the watch-page scrape runs)."
+      },
+      "youtubeEmbed": {
+        "type": "object",
+        "properties": {
+          "useNoCookie": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "useNoCookie"
+        ],
+        "description": "YouTube embed host preference (Settings → Connectors). `useNoCookie: true` (the default) embeds\nvia the privacy-enhanced `youtube-nocookie.com` host; `false` uses plain `youtube.com`. Not a\nsecret — needed by the unauthenticated bookmark detail view to build embed URLs."
+      },
+      "instagram": {
+        "type": "object",
+        "properties": {
+          "apiKey": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "apiKey"
+        ],
+        "description": "Instagram — post/carousel images and person avatars always come from the keyless public embed.\n`apiKey` reports whether `INSTAGRAM_API_KEY` is set (the API path is preferred when configured,\nwith the keyless scrape as fallback)."
+      },
+      "instagramReelArchive": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "description": "On-demand Instagram reel video archiving. `enabled` only when BOTH a Browserless instance is\nconfigured (to extract the video URL) AND object storage is configured (to store the MP4) — it\ncaptures the reel's video into the app's own storage so it survives deletion from Instagram."
+      },
+      "objectStorage": {
+        "type": "object",
+        "properties": {
+          "configured": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "configured"
+        ],
+        "description": "Object storage (S3/Garage) — whether bookmark images / favicons can be stored."
+      },
+      "archiveBox": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "baseUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "enabled",
+          "baseUrl"
+        ],
+        "description": "ArchiveBox web archive — active only when a base URL is configured (`ARCHIVEBOX_ENDPOINT` env var\nor the saved setting). The base URL is not a secret and is returned so the client can build\nlink-outs to the archived copy of a bookmark."
+      },
+      "kavita": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "baseUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "sidebarUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "enabled",
+          "baseUrl",
+          "sidebarUrl"
+        ],
+        "description": "Kavita ebook/manga server — active only when BOTH a base URL and an API key are configured\n(`KAVITA_ENDPOINT` / `KAVITA_API_KEY` env vars or the saved settings). The base URL is not a\nsecret and is returned so the client can build series deep links\n(`<base>/library/{libraryId}/series/{seriesId}`); the API key never leaves the middleware.\n\n`sidebarUrl` is an optional, browser-facing override for the sidebar's \"Kavita\" link-out: the\n`baseUrl` must be reachable from the middleware container (e.g. a LAN/tailnet IP), which isn't\nalways the address a person opens in their browser (e.g. a MagicDNS hostname). `null` when\nunset — the sidebar link falls back to `baseUrl`. Does not affect the server-side connector."
+      },
+      "plex": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "baseUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "machineIdentifier": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "enabled",
+          "baseUrl",
+          "machineIdentifier"
+        ],
+        "description": "Plex media server — active only when BOTH a base URL and an `X-Plex-Token` are configured\n(`PLEX_ENDPOINT` / `PLEX_TOKEN` env vars or the saved settings). The base URL is not a secret\nand is returned so the client can build item deep links; `machineIdentifier` (fetched from the\nserver's `/identity`, non-secret) is needed alongside it to build the web-UI deep link. The\ntoken never leaves the middleware."
+      },
+      "geocoding": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "endpoint": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "endpoint"
+        ],
+        "description": "Geocoding for the Locations taxonomy — always keyless (OpenStreetMap Nominatim). `endpoint`\nreports the base URL in use (the public Nominatim by default, or a self-hosted instance set via\n`NOMINATIM_ENDPOINT`); it is not a secret."
+      },
+      "wikidata": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "endpoint": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "endpoint"
+        ],
+        "description": "Wikidata fallback for the Locations geocoder — always keyless. Used when Nominatim has no entry\nfor a place (typically a traditional / informal / natural region with no admin boundary, e.g.\n中国地方). `endpoint` reports the base URL in use (public Wikidata by default, or a self-hosted\nWikibase set via `WIKIDATA_ENDPOINT`); it is not a secret."
+      },
+      "basemap": {
+        "type": "object",
+        "properties": {
+          "cartoApiKey": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "cartoApiKey"
+        ],
+        "description": "CARTO basemap tiles for the Locations map's \"hide administrative borders\" style. CARTO enforces\nan API key on `basemaps.cartocdn.com`; without one the tiles render with an \"API KEY REQUIRED\"\nwatermark (a free key is available within their fair-use limit at https://carto.com/basemaps/apikey/).\n\nThis is the **one** connector whose raw key is returned to the client, and deliberately so:\nLeaflet fetches the tiles from the browser, so the key has to be in the tile URL. It is a\nlow-value, referrer-restrictable, fair-use key, not a server credential — unlike every other\nkey here, which stays inside the middleware. `null` when none is configured."
+      }
+    },
+    "required": [
+      "hostedMetadata",
+      "youtubeDataApi",
+      "youtubeEmbed",
+      "instagram",
+      "instagramReelArchive",
+      "objectStorage",
+      "archiveBox",
+      "kavita",
+      "plex",
+      "geocoding",
+      "wikidata",
+      "basemap"
+    ],
+    "description": "Live status of the optional/gated metadata connectors (`GET /api/connectors`). Carries no secrets —\nonly whether each connector is configured (and the hosted provider's name) — so it's safe to serve\nto the client. The keyless connectors (oEmbed providers, Open Library, Google Books, DuckDuckGo\nicons) are always on and described client-side; only the env-gated ones report status here."
+  },
   "CreateBookmarkInput": {
     "type": "object",
     "properties": {
@@ -3881,6 +4986,180 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "A user-defined custom property that becomes a dynamic bookmark filter."
   },
+  "DatabaseTableColumnInfo": {
+    "type": "object",
+    "properties": {
+      "columnName": {
+        "type": "string"
+      },
+      "dataType": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "columnName",
+      "dataType"
+    ],
+    "description": "A single column of a table (name + reported Postgres data type)."
+  },
+  "DatabaseTableDetail": {
+    "type": "object",
+    "properties": {
+      "tableName": {
+        "type": "string",
+        "description": "The table name in the `public` schema."
+      },
+      "heapBytes": {
+        "type": "number",
+        "description": "On-disk size of the table heap only (`pg_relation_size`)."
+      },
+      "indexBytes": {
+        "type": "number",
+        "description": "Combined on-disk size of all indexes (`pg_indexes_size`)."
+      },
+      "toastBytes": {
+        "type": "number",
+        "description": "On-disk size of the table's TOAST storage (large/overflow column values)."
+      },
+      "totalBytes": {
+        "type": "number",
+        "description": "Total on-disk size (heap + indexes + TOAST)."
+      },
+      "rowEstimate": {
+        "type": "number",
+        "description": "Estimated live-row count (`pg_stat_user_tables.n_live_tup`)."
+      },
+      "deadRowEstimate": {
+        "type": "number",
+        "description": "Estimated dead-row count awaiting vacuum (`pg_stat_user_tables.n_dead_tup`)."
+      },
+      "sequentialScans": {
+        "type": "number",
+        "description": "Sequential scan count since the last stats reset."
+      },
+      "indexScans": {
+        "type": "number",
+        "description": "Index scan count since the last stats reset."
+      },
+      "lastVacuum": {
+        "type": "string",
+        "nullable": true,
+        "description": "ISO timestamp of the last manual `VACUUM`, or `null` if never."
+      },
+      "lastAutoVacuum": {
+        "type": "string",
+        "nullable": true,
+        "description": "ISO timestamp of the last autovacuum run, or `null` if never."
+      },
+      "lastAnalyze": {
+        "type": "string",
+        "nullable": true,
+        "description": "ISO timestamp of the last manual `ANALYZE`, or `null` if never."
+      },
+      "lastAutoAnalyze": {
+        "type": "string",
+        "nullable": true,
+        "description": "ISO timestamp of the last autoanalyze run, or `null` if never."
+      },
+      "columns": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/DatabaseTableColumnInfo"
+        },
+        "description": "Columns in ordinal order."
+      },
+      "indexes": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/DatabaseTableIndexUsage"
+        },
+        "description": "Indexes on the table, largest first."
+      }
+    },
+    "required": [
+      "tableName",
+      "heapBytes",
+      "indexBytes",
+      "toastBytes",
+      "totalBytes",
+      "rowEstimate",
+      "deadRowEstimate",
+      "sequentialScans",
+      "indexScans",
+      "lastVacuum",
+      "lastAutoVacuum",
+      "lastAnalyze",
+      "lastAutoAnalyze",
+      "columns",
+      "indexes"
+    ],
+    "description": "Diagnostic detail for a single table, fetched on demand when a row in the Database usage table\nis expanded — enough to explain *why* a table is bulky (bloat, oversized columns, missing\nvacuum/analyze, redundant indexes)."
+  },
+  "DatabaseTableIndexUsage": {
+    "type": "object",
+    "properties": {
+      "indexName": {
+        "type": "string"
+      },
+      "bytes": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "indexName",
+      "bytes"
+    ],
+    "description": "Size of a single index on a table, in bytes."
+  },
+  "DatabaseTableUsage": {
+    "type": "object",
+    "properties": {
+      "tableName": {
+        "type": "string",
+        "description": "The table name in the `public` schema."
+      },
+      "totalBytes": {
+        "type": "number",
+        "description": "Total on-disk size in bytes (`pg_total_relation_size`: heap + indexes + TOAST)."
+      },
+      "rowEstimate": {
+        "type": "number",
+        "description": "Estimated live-row count (`pg_class.reltuples`); approximate and `0` before the table is analyzed."
+      }
+    },
+    "required": [
+      "tableName",
+      "totalBytes",
+      "rowEstimate"
+    ],
+    "description": "Space used by a single PostgreSQL table (its data + indexes + TOAST), with an estimated row count."
+  },
+  "DatabaseUsageReport": {
+    "type": "object",
+    "properties": {
+      "tables": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/DatabaseTableUsage"
+        },
+        "description": "Per-table usage, largest first."
+      },
+      "totalBytes": {
+        "type": "number",
+        "description": "Total size of the whole database in bytes (`pg_database_size`)."
+      },
+      "capturedAt": {
+        "type": "string",
+        "description": "ISO timestamp of when the snapshot was taken."
+      }
+    },
+    "required": [
+      "tables",
+      "totalBytes",
+      "capturedAt"
+    ],
+    "description": "A read-only snapshot of how much disk space the database is using, surfaced in Advanced settings."
+  },
   "DateTimePredicate": {
     "oneOf": [
       {
@@ -3953,6 +5232,215 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "skipped"
     ],
     "description": "Result of deleting orphan objects: keys actually removed vs. keys refused (unknown or now linked)."
+  },
+  "DisplayPreferenceSettings": {
+    "type": "object",
+    "properties": {
+      "bookmarkDetailImageSize": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BookmarkDetailImageSize"
+          }
+        ],
+        "description": "Size of the image on a bookmark's View page."
+      },
+      "bookmarkDetailVideoSize": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BookmarkDetailVideoSize"
+          }
+        ],
+        "description": "Width of an embedded video on a bookmark's View page."
+      },
+      "bookmarkDetailLayout": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BookmarkDetailLayout"
+          }
+        ],
+        "description": "Bookmark View page layout: one stacked column, or vertical tabs."
+      },
+      "bookmarkCardThumbnailSize": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BookmarkCardThumbnailSize"
+          }
+        ],
+        "description": "Width of a bookmark card's thumbnail in the image-left (row) card layout."
+      },
+      "searchBoxPinned": {
+        "type": "boolean",
+        "description": "Whether the listing-page search/filters/sort box floats — sticking to the top of the viewport\nwhile the list scrolls. Toggled from the box's pin button on every listing page."
+      },
+      "croppedWidth": {
+        "type": "number",
+        "description": "Width part of the default crop aspect ratio for images."
+      },
+      "croppedHeight": {
+        "type": "number",
+        "description": "Height part of the default crop aspect ratio for images."
+      },
+      "customPropertyTypeIcons": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "boolean": {
+            "type": "string"
+          },
+          "image": {
+            "type": "string"
+          },
+          "calculate": {
+            "type": "string"
+          },
+          "datetime": {
+            "type": "string"
+          },
+          "ratingScale": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string"
+          },
+          "choices": {
+            "type": "string"
+          },
+          "itemInItems": {
+            "type": "string"
+          },
+          "sections": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "nullable": true,
+        "description": "Lucide icon name per custom-property type, overriding the default icon. `null` uses every default."
+      },
+      "onDemandFilters": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Filter facet keys / custom-property ids hidden from the filter rail until added on demand."
+      },
+      "filterOrder": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "User-defined order of filter keys (facet keys + custom-property ids) in the filter rail. Keys\nabsent from this list keep their default order and sort after the ordered ones. Empty = the\ndefault order (registry order, then custom properties)."
+      },
+      "mobileHiddenFilters": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Filter facet keys / custom-property ids hidden by default on small (mobile) screens. Layered on\ntop of `onDemandFilters`: on mobile these behave as on-demand (hidden until added from the\n\"Add filter\" control), while a filter with an active value still shows."
+      },
+      "hanScriptLanguage": {
+        "type": "string",
+        "enum": [
+          "ja",
+          "zh"
+        ],
+        "description": "Language to assume for Han-only (no-kana) names, which are ambiguous Japanese vs. Chinese.\nDrives the multilingual names migration and future script detection. Defaults to `\"ja\"`."
+      },
+      "secondaryLanguageId": {
+        "type": "string",
+        "nullable": true,
+        "description": "The language a multilingual entity's secondary display name (breadcrumbs, etc.) is drawn from.\n`null` = auto (an English-tagged name, else the entity's first other name)."
+      },
+      "fallbackLanguageId": {
+        "type": "string",
+        "nullable": true,
+        "description": "The language whose entity name is used as the de-emphasized fallback secondary label (and the\n`preferRomanized` sort fallback) when no preferred/secondary-language name matches. `null` =\nEnglish — the historical hardcoded behavior, so leaving it unset is byte-identical."
+      },
+      "minAreaPinThresholdKm2": {
+        "type": "number",
+        "description": "Minimum area (km²) an `\"area\"`-mode location's boundary must have to still render as a polygon\non the map; smaller boundaries render as a pin instead. `0` disables the threshold (legacy\nbehavior — any boundary renders as an area)."
+      },
+      "bookmarksPerPage": {
+        "type": "number",
+        "description": "How many bookmarks to show per page on bookmark listing pages (paginated)."
+      },
+      "mapPinScale": {
+        "type": "number",
+        "description": "Scale factor applied to every rendered map pin's size (1 = default size)."
+      },
+      "screenshotDefaultDelayMs": {
+        "type": "number",
+        "description": "Default values pre-filled into the \"Page screenshot\" controls on a bookmark's Edit → Image tab\n(`BookmarkImageEditForm`). Edited on Settings → Media → Screenshot Defaults."
+      },
+      "screenshotDefaultWidth": {
+        "type": "number",
+        "description": "Default viewport width (px) for a page screenshot."
+      },
+      "screenshotDefaultHeight": {
+        "type": "number",
+        "description": "Default viewport height (px) for a page screenshot."
+      },
+      "screenshotDefaultScrollDistance": {
+        "type": "number",
+        "description": "Default distance (px) to scroll down before a page screenshot."
+      },
+      "maxImageEdge": {
+        "type": "number",
+        "description": "Longest-edge cap (px) applied when resizing a newly processed image (uploads, screenshots,\nog-image scrapes, and every other entity's image). Applies to new images only — existing\nstored images are never reprocessed."
+      },
+      "imageQuality": {
+        "type": "number",
+        "description": "WebP re-encode quality (1-100) applied when compressing a newly processed image."
+      },
+      "interfaceLanguage": {
+        "type": "string",
+        "enum": [
+          "ja",
+          "en"
+        ],
+        "description": "The interface language driving i18next + `Intl` formatting."
+      },
+      "defaultBookmarkSort": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BookmarkFieldSort"
+          }
+        ],
+        "nullable": true,
+        "description": "Default sort applied to bookmark listings when no explicit `sort` is in the URL. Null =\ntoday's `createdAt DESC` fallback. Random shuffle is intentionally excluded (it re-rolls its\nseed on every use, so it doesn't make sense as a static default)."
+      }
+    },
+    "required": [
+      "bookmarkDetailImageSize",
+      "bookmarkDetailVideoSize",
+      "bookmarkDetailLayout",
+      "bookmarkCardThumbnailSize",
+      "searchBoxPinned",
+      "croppedWidth",
+      "croppedHeight",
+      "customPropertyTypeIcons",
+      "onDemandFilters",
+      "filterOrder",
+      "mobileHiddenFilters",
+      "hanScriptLanguage",
+      "secondaryLanguageId",
+      "fallbackLanguageId",
+      "minAreaPinThresholdKm2",
+      "bookmarksPerPage",
+      "mapPinScale",
+      "screenshotDefaultDelayMs",
+      "screenshotDefaultWidth",
+      "screenshotDefaultHeight",
+      "screenshotDefaultScrollDistance",
+      "maxImageEdge",
+      "imageQuality",
+      "interfaceLanguage",
+      "defaultBookmarkSort"
+    ],
+    "description": "The subset of `AppSettings` that drives display/detail preferences: bookmark detail media\nsizing + layout, the pinnable listing search box, and the built-in \"Cropped\" aspect ratio.\nPersisted server-side so the display choices follow the user across devices."
   },
   "DuplicateGroup": {
     "type": "object",
@@ -6019,6 +7507,96 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "A Group Type — a flat taxonomy classifying groups (e.g. Company, Creator Collaborative,\nPodcast Multi-Host, Doujin Circle). A group may belong to one group type via a nullable FK."
   },
+  "HomepageContentSettings": {
+    "type": "object",
+    "properties": {
+      "homepageText": {
+        "type": "string",
+        "description": "Markdown shown in the homepage text block."
+      },
+      "homepageTextWidth": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/HomepageContentWidth"
+          }
+        ],
+        "description": "Desktop width of the homepage text block."
+      },
+      "bookmarkQuickAddEnabled": {
+        "type": "boolean",
+        "description": "When true, the Bookmark Quick Add form appears on the homepage."
+      },
+      "bookmarkQuickAddWidth": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/HomepageContentWidth"
+          }
+        ],
+        "description": "Desktop width of the homepage Bookmark Quick Add form."
+      },
+      "bookmarkQuickAddDisplay": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/QuickAddDisplay"
+          }
+        ],
+        "description": "Whether the Quick Add form starts collapsed or expanded."
+      },
+      "homepageHeaderHidden": {
+        "type": "boolean",
+        "description": "When true, the default \"Homepage\" title and description are hidden on the homepage."
+      },
+      "homepageTextEnabled": {
+        "type": "boolean",
+        "description": "When false, the homepage text block is hidden even if homepageText is non-empty."
+      },
+      "searchEnabled": {
+        "type": "boolean",
+        "description": "When true, the Search from Homepage bar appears on the homepage."
+      },
+      "searchWidth": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/HomepageContentWidth"
+          }
+        ],
+        "description": "Desktop width of the homepage Search block."
+      },
+      "widgetOrder": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "homepageText",
+            "bookmarkQuickAdd",
+            "search"
+          ]
+        },
+        "description": "Order the top-of-homepage widgets render in."
+      }
+    },
+    "required": [
+      "homepageText",
+      "homepageTextWidth",
+      "bookmarkQuickAddEnabled",
+      "bookmarkQuickAddWidth",
+      "bookmarkQuickAddDisplay",
+      "homepageHeaderHidden",
+      "homepageTextEnabled",
+      "searchEnabled",
+      "searchWidth",
+      "widgetOrder"
+    ],
+    "description": "The subset of `AppSettings` that drives homepage content (read/written together)."
+  },
+  "HomepageContentWidth": {
+    "type": "string",
+    "enum": [
+      "half",
+      "full"
+    ],
+    "description": "Desktop width for a homepage content block: full-bleed or half the content column."
+  },
   "HomepageSection": {
     "type": "object",
     "properties": {
@@ -6209,6 +7787,27 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "source"
     ],
     "description": "A single candidate image discovered while scanning a page, before any bytes are fetched. The scan\nreturns several of these so the Add Bookmark form can let the user pick which to keep. `url` is an\nabsolute, public (SSRF-checked), non-blacklisted http(s) URL."
+  },
+  "ImportBlacklistEntry": {
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "domain",
+          "exact",
+          "path-prefix"
+        ]
+      },
+      "value": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "kind",
+      "value"
+    ],
+    "description": "One blacklist rule. `value` is normalized for its kind:\n- `exact`       → `host + pathname` (no scheme/query/fragment), trailing slash trimmed.\n- `domain`      → bare host (lower-cased, leading `www.` stripped).\n- `path-prefix` → `host + pathname`, trailing slash trimmed."
   },
   "ImportSource": {
     "type": "string",
@@ -6500,6 +8099,104 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       }
     },
     "description": "Per-media-type overrides for an `itemInItems` property's text segments, keyed by media-type id.\nA field left `null`/absent inherits the property's base `itemInItemsBeforeText`/`BetweenText`/\n`AfterText` — so \"Progress\" can render \"1 of 10 pages\" on a book and \"24 of 230 modules\" on a\ncourse from one property. Stored as nullable jsonb on `custom_properties`."
+  },
+  "KavitaSeriesDetail": {
+    "type": "object",
+    "properties": {
+      "seriesId": {
+        "type": "number",
+        "description": "Kavita's numeric series id."
+      },
+      "name": {
+        "type": "string",
+        "description": "Current series display name on Kavita."
+      },
+      "releaseYear": {
+        "type": "number",
+        "nullable": true,
+        "description": "Current release year on Kavita, or `null` when unknown/unreported."
+      }
+    },
+    "required": [
+      "seriesId",
+      "name",
+      "releaseYear"
+    ],
+    "description": "A linked series' current live values on Kavita (`GET /api/kavita/series/:seriesId`), used to flag drift against the local Book."
+  },
+  "KavitaSeriesResult": {
+    "type": "object",
+    "properties": {
+      "seriesId": {
+        "type": "number",
+        "description": "Kavita's numeric series id."
+      },
+      "libraryId": {
+        "type": "number",
+        "description": "Id of the Kavita library the series belongs to (needed for the web UI deep link)."
+      },
+      "name": {
+        "type": "string",
+        "description": "Series display name."
+      },
+      "libraryName": {
+        "type": "string",
+        "nullable": true,
+        "description": "Name of the containing Kavita library, or `null` when not reported."
+      },
+      "releaseYear": {
+        "type": "number",
+        "nullable": true,
+        "description": "Release year of the series, or `null` when unknown/unreported."
+      }
+    },
+    "required": [
+      "seriesId",
+      "libraryId",
+      "name",
+      "libraryName",
+      "releaseYear"
+    ],
+    "description": "One Kavita series matched by a search (`GET /api/kavita/series?q=`)."
+  },
+  "KavitaTocEntry": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string",
+        "description": "Section title from the EPUB navigation or the PDF's embedded outline."
+      },
+      "page": {
+        "type": "number",
+        "description": "1-based start page of the section."
+      }
+    },
+    "required": [
+      "title",
+      "page"
+    ],
+    "description": "One flattened table-of-contents entry from a linked Kavita book (`GET /api/kavita/toc`)."
+  },
+  "KavitaTocResult": {
+    "type": "object",
+    "properties": {
+      "entries": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/KavitaTocEntry"
+        }
+      },
+      "pages": {
+        "type": "number",
+        "nullable": true,
+        "description": "Total pages of the resolved book file (for end-page computation), or `null` when unknown."
+      }
+    },
+    "required": [
+      "entries",
+      "pages"
+    ],
+    "description": "Response of `GET /api/kavita/toc?seriesId=` — the linked book's table of contents, in document\norder with the top two outline levels flattened. `entries` is empty when the book has no ToC."
   },
   "LabeledWebsite": {
     "type": "object",
@@ -8337,6 +10034,24 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "A person or entity credited as the creator of a bookmarked item."
   },
+  "PersonSourceLabelSettings": {
+    "type": "object",
+    "properties": {
+      "websiteLabel": {
+        "type": "string",
+        "description": "`labeledWebsites` label (case-insensitive) treated as the person's primary website/source link."
+      },
+      "biographyLabel": {
+        "type": "string",
+        "description": "`labeledWebsites` label (case-insensitive) treated as the person's biography link."
+      }
+    },
+    "required": [
+      "websiteLabel",
+      "biographyLabel"
+    ],
+    "description": "The subset of `AppSettings` that decides which `labeledWebsites` label (case-insensitive,\ntrimmed) is treated as a Person's canonical \"website\" / \"biography\" source link — used by avatar\nauto-fetch and the social-links detector. Persisted server-side so the match follows across\ndevices. Defaults (\"website\" / \"biography\") reproduce the previous hardcoded behavior."
+  },
   "PlaceType": {
     "type": "object",
     "properties": {
@@ -8374,6 +10089,203 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "createdAt",
       "locationCount"
     ]
+  },
+  "PlaceTypeColorConfig": {
+    "type": "object",
+    "additionalProperties": {
+      "type": "string"
+    },
+    "description": "Map of normalized placeType key → a `#rrggbb` color overriding that place type's map pin/area color.\n**Sparse** — a place type with no entry inherits its level group's color (or Leaflet's default).\nConfigured per place type (not per level group) so place types sharing a group can still render in\ndistinct colors. Stored standalone on the app-settings singleton, separate from the group-derived\n`PlaceTypeDisplayConfig`; resolved with override-wins precedence over the group color."
+  },
+  "PlaceTypeDisplayConfig": {
+    "type": "object",
+    "additionalProperties": {
+      "$ref": "#/components/schemas/PlaceTypeDisplaySetting"
+    },
+    "description": "Map of normalized placeType key → its display setting. **Sparse** — a place type with no entry\nuses the defaults (visible `area`), so the config only needs rows the user has customized."
+  },
+  "PlaceTypeDisplaySetting": {
+    "type": "object",
+    "properties": {
+      "displayMode": {
+        "type": "string",
+        "enum": [
+          "pin",
+          "area"
+        ],
+        "description": "Intent: `area` renders the boundary when one exists (else a pin); `pin` always renders a pin."
+      },
+      "visible": {
+        "type": "boolean",
+        "description": "Whether locations of this place type are shown on the map at all."
+      },
+      "sortOrder": {
+        "type": "number",
+        "description": "Ordering weight among place-type levels (lower sorts first); drives the placeType sort."
+      },
+      "color": {
+        "type": "string",
+        "description": "Optional `#rrggbb` color for this level's pins/areas; absent → Leaflet's default blue."
+      }
+    },
+    "required": [
+      "displayMode",
+      "visible",
+      "sortOrder"
+    ],
+    "description": "Per-placeType map display configuration (one entry per Nominatim place type / \"level\")."
+  },
+  "PlaceTypeIconConfig": {
+    "type": "object",
+    "additionalProperties": {
+      "type": "string"
+    },
+    "description": "Map of normalized placeType key → a Lucide icon name drawn inside that place type's map pin.\n**Sparse** — a place type with no entry renders the default pin (no glyph). Configured per place\ntype (not per level group) so place types sharing a group can still show distinct icons. Stored\nstandalone on the app-settings singleton, separate from the group-derived `PlaceTypeDisplayConfig`."
+  },
+  "PlaceTypeLevelGroup": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "description": "Stable id (generated when the group is created)."
+      },
+      "name": {
+        "type": "string",
+        "description": "User-facing label (e.g. `\"Country\"`, `\"Region\"`, `\"City\"`)."
+      },
+      "placeTypes": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Normalized place-type keys assigned to this group."
+      },
+      "displayMode": {
+        "type": "string",
+        "enum": [
+          "pin",
+          "area"
+        ],
+        "description": "How locations in this group render: `area` (boundary when present, else pin) or `pin`."
+      },
+      "visible": {
+        "type": "boolean",
+        "description": "**Retained for the display-config contract, always `true`; superseded by the per-anchor\n`PlaceTypeLevelGroup.defaultHiddenGroupIds` checklist.** Formerly the global \"Visible by\ndefault\" checkbox that dropped this level from every map's default shown levels; that coarse\nglobal override was replaced by per-anchor default visibility. No UI sets it false anymore and\n`computeVisibleLevelGroupIds ` no longer reads it — the map render path overrides it with the\nresolved per-map visible set, and `expandLevelGroupsToDisplayConfig` still consumes it (now\nuniformly `true`, so a level's place types stay renderable unless a per-map overlay hides them)."
+      },
+      "showOnMainMap": {
+        "type": "boolean",
+        "description": "Whether this level is shown by default on the **main** all-locations map (`/taxonomies/locations`).\nOnly the main index map reads this; a place's own pages and bookmark maps resolve visibility from\nthe viewed place's level instead. Absent → treated as the group's `visible` (legacy default)."
+      },
+      "levelMode": {
+        "type": "string",
+        "enum": [
+          "above",
+          "current",
+          "below"
+        ],
+        "description": "The default \"Show\" mode for maps anchored at this level — which other level groups a place's\npages (or a bookmark's map, when one of its tagged locations' place types belongs to this\ngroup) show alongside it: broader levels (`above`), narrower levels (`below`), or just this one\n(`current`). A bookmark map with several tagged locations expands each anchor group by its own\n`levelMode` independently, so differently-leveled tagged locations can each carry their own\ndefault. Absent → `current`. Edited on Settings → Locations → Level Groups and written through\nby the map \"Levels\" overlay's \"Show\" button group."
+      },
+      "defaultHiddenGroupIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Ids of level groups HIDDEN by default on maps anchored at **this** group's level (its own id is\nallowed, hiding the current level itself). Absent/empty = nothing hidden, so a newly-added level\nshows by default from every anchor. Subtracted from this anchor's `levelMode` expansion in\n`computeVisibleLevelGroupIds ` — the \"Show\" mode bounds the candidate range and this checklist\nonly removes levels from it; a map's per-map Levels overlay can still turn any level back on for\nthat one map. Edited via the per-group checklist on Settings → Locations → Level Groups."
+      },
+      "sortOrder": {
+        "type": "number",
+        "description": "Ordering weight among groups (lower sorts first)."
+      },
+      "color": {
+        "type": "string",
+        "nullable": true,
+        "description": "Optional `#rrggbb` color for this level's pins/areas on the map. `null`/absent → Leaflet's\ndefault blue. Set per group in Settings → Locations or via a predefined palette."
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "placeTypes",
+      "displayMode",
+      "visible",
+      "sortOrder"
+    ],
+    "description": "A named \"level\" — a user-defined group of Nominatim place types configured in Settings → Locations.\nThe group is the unit of display control: its member place types all inherit the group's\nvisibility, pin/area render mode, and order. This is the source of truth the Settings list and the\nmap's \"Levels\" overlay edit; the per-placeType `PlaceTypeDisplayConfig` the map/sort consume\nis **derived** from it (see `expandLevelGroupsToDisplayConfig`)."
+  },
+  "PlaceTypeLevelGroupConfig": {
+    "type": "array",
+    "items": {
+      "$ref": "#/components/schemas/PlaceTypeLevelGroup"
+    },
+    "description": "The full ordered list of place-type level groups (stored on the app-settings singleton)."
+  },
+  "PlexItemResult": {
+    "type": "object",
+    "properties": {
+      "ratingKey": {
+        "type": "string",
+        "description": "Plex's `ratingKey` — the stable id used to build metadata/deep-link URLs."
+      },
+      "type": {
+        "type": "string",
+        "description": "Item type: `movie` / `show` / `season` / `episode` / `artist` / `album` / `track`."
+      },
+      "title": {
+        "type": "string",
+        "description": "Item display title."
+      },
+      "year": {
+        "type": "number",
+        "nullable": true,
+        "description": "Release year, or `null` when unknown/unreported."
+      },
+      "librarySectionTitle": {
+        "type": "string",
+        "nullable": true,
+        "description": "Name of the containing Plex library section, or `null` when not reported."
+      },
+      "subtitle": {
+        "type": "string",
+        "nullable": true,
+        "description": "A one-line context subtitle (show/artist, year, library), or `null`."
+      },
+      "groupTitle": {
+        "type": "string",
+        "nullable": true,
+        "description": "Grouping label for the item picker's collapse hierarchy: the containing show/artist name\n(`grandparentTitle`) when the item has one, otherwise its library section title. `null` when\nneither is reported."
+      },
+      "parentTitle": {
+        "type": "string",
+        "nullable": true,
+        "description": "Parent-linkage metadata, surfaced so the Episodes / Tracks / Albums taxonomies can auto-link\ntheir parent (a Track's Album, an Album's Artist via `parent*`; an Episode's Show via\n`grandparent*`). `null` when the item has no such relation or Plex didn't report it."
+      },
+      "parentRatingKey": {
+        "type": "string",
+        "nullable": true
+      },
+      "grandparentTitle": {
+        "type": "string",
+        "nullable": true
+      },
+      "grandparentRatingKey": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "ratingKey",
+      "type",
+      "title",
+      "year",
+      "librarySectionTitle",
+      "subtitle",
+      "groupTitle",
+      "parentTitle",
+      "parentRatingKey",
+      "grandparentTitle",
+      "grandparentRatingKey"
+    ],
+    "description": "One Plex library item matched by a search (`GET /api/plex/search?q=`)."
   },
   "PodcastFeedResult": {
     "type": "object",
@@ -8635,6 +10547,14 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "predicate"
     ],
     "description": "Leaf: a predicate on a single custom property's value."
+  },
+  "QuickAddDisplay": {
+    "type": "string",
+    "enum": [
+      "collapsible",
+      "expanded"
+    ],
+    "description": "How the homepage Bookmark Quick Add form is presented."
   },
   "RatingCategoryLabels": {
     "type": "object",
@@ -9681,6 +11601,19 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "Result of a consolidated single-fetch URL scan (`GET /api/scan`). One round-trip that fetches the\npage once and returns everything the Add Bookmark form needs: redirect resolution, website lookup,\nduplicate check, page/oEmbed metadata, and an instant favicon URL. Replaces ~5 separate calls\n(`/api/resolve-url`, `/api/websites/lookup`, `/api/bookmarks/url-check`, `/api/fetch-title`,\n`/api/fetch-metadata`); those granular endpoints remain for the per-field manual buttons."
   },
+  "ScratchpadSettings": {
+    "type": "object",
+    "properties": {
+      "scratchpadText": {
+        "type": "string",
+        "description": "The note's Markdown text."
+      }
+    },
+    "required": [
+      "scratchpadText"
+    ],
+    "description": "The Scratchpad settings: a single free-form Markdown note kept in the sidebar footer."
+  },
   "SectionEntry": {
     "type": "object",
     "properties": {
@@ -9971,6 +11904,78 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "A verified shortened-link domain that resolves to a website (e.g. `youtu.be` → `youtube.com`).\nBookmarks on the short domain are associated with the parent site."
   },
+  "SidebarCustomizationSettings": {
+    "type": "object",
+    "properties": {
+      "hiddenTaxonomyItems": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Taxonomy item keys hidden from the sidebar."
+      },
+      "seeMoreTaxonomyItems": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Taxonomy item keys shown under a \"See More\" expansion in the sidebar (not hidden outright)."
+      },
+      "hiddenCustomizationItems": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Customization item keys hidden from the sidebar."
+      },
+      "seeMoreCustomizationItems": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Customization item keys shown under a \"See More\" expansion in the sidebar (not hidden outright)."
+      },
+      "hiddenManagementItems": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Management page keys hidden from the sidebar."
+      },
+      "hiddenSidebarGroups": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Whole sidebar group keys hidden from the sidebar."
+      },
+      "hiddenConnectorLinks": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Connector link-out keys hidden from the sidebar's Connectors section."
+      },
+      "seeMoreConnectorLinks": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Connector link-out keys shown under a \"See More\" expansion in the Connectors section."
+      }
+    },
+    "required": [
+      "hiddenTaxonomyItems",
+      "seeMoreTaxonomyItems",
+      "hiddenCustomizationItems",
+      "seeMoreCustomizationItems",
+      "hiddenManagementItems",
+      "hiddenSidebarGroups",
+      "hiddenConnectorLinks",
+      "seeMoreConnectorLinks"
+    ],
+    "description": "The subset of `AppSettings` that drives left-sidebar customization (which categories,\ntaxonomy items, customization tools, management pages, and whole groups are shown). Persisted\nserver-side so the customized sidebar follows the user across devices."
+  },
   "SocialAccountRef": {
     "type": "object",
     "properties": {
@@ -10239,6 +12244,19 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "notFound"
     ],
     "description": "Outcome of applying a reparent plan: tags created, tags moved, and ids/temps that resolved to nothing."
+  },
+  "TagReparentSettings": {
+    "type": "object",
+    "properties": {
+      "tagReparentPrompt": {
+        "type": "string",
+        "description": "Prompt template placed at the top of the generated reparenting prompt."
+      }
+    },
+    "required": [
+      "tagReparentPrompt"
+    ],
+    "description": "Tag Reparent settings: the reusable prompt template shown at the top of the generated hierarchy-\nreparenting prompt. Mirrors `AiAutotagSettings`."
   },
   "Taxonomy": {
     "type": "object",
@@ -11548,8 +13566,8 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "source": {
         "type": "string",
         "enum": [
-          "scanner",
-          "manual"
+          "manual",
+          "scanner"
         ],
         "description": "Whether the scanner detected this automatically, or a user added it by hand."
       },

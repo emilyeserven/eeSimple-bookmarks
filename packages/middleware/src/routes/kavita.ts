@@ -9,6 +9,7 @@ import {
 } from "@/services/kavita";
 import { processImage } from "@/utils/image";
 import { AppError, NotFoundError, StorageUnconfiguredError } from "@/utils/errors";
+import { describeProps, errorResponse, listOf, notFound, typeRef, validationError } from "@/routes/docResponses";
 
 const seriesQuery = {
   type: "object",
@@ -45,6 +46,9 @@ const tocQuery = {
   },
 } as const;
 
+const kavitaOff = errorResponse("Kavita is not configured: set its endpoint and API key in `PUT /api/app-settings/connectors` (code `storageUnconfigured`).");
+const kavitaDown = errorResponse("Kavita didn't answer or answered with an error (code `internal`).");
+
 /**
  * Kavita lookups, mounted under `/api`. The middleware proxies the operator's Kavita server so the
  * API key never reaches the client — responses carry only the mapped series DTOs.
@@ -53,7 +57,18 @@ export async function kavitaRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/kavita/series", {
     schema: {
       tags: ["connectors"],
-      querystring: seriesQuery,
+      summary: "Search Kavita series",
+      description: "Searches the configured Kavita server. Read-only.",
+      querystring: describeProps(seriesQuery, {
+        q: "Search text, matched against series names.",
+      }),
+    },
+    config: {
+      docResponses: {
+        200: listOf("KavitaSeriesResult", "Matching series."),
+        400: validationError,
+        503: kavitaOff,
+      },
     },
   }, async (req) => {
     if (!(await kavitaEnabledAsync())) {
@@ -70,7 +85,18 @@ export async function kavitaRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/kavita/series/:seriesId", {
     schema: {
       tags: ["connectors"],
+      summary: "Get a Kavita series",
+      description: "The series' current name and release year on Kavita, to compare with a linked book. Read-only.",
       params: seriesCoverParams,
+    },
+    config: {
+      docResponses: {
+        200: typeRef("KavitaSeriesDetail"),
+        400: validationError,
+        404: notFound("Series"),
+        502: kavitaDown,
+        503: kavitaOff,
+      },
     },
   }, async (req) => {
     if (!(await kavitaEnabledAsync())) {
@@ -94,7 +120,21 @@ export async function kavitaRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/kavita/series/:seriesId/cover", {
     schema: {
       tags: ["connectors"],
+      summary: "Get a Kavita series cover",
+      description: "The cover image bytes, proxied so the API key stays on the server. Cached for an hour.",
       params: seriesCoverParams,
+    },
+    config: {
+      docResponses: {
+        200: {
+          description: "The image bytes (`Content-Type` is the image's type).",
+          type: "string",
+          format: "binary",
+        },
+        400: validationError,
+        404: notFound("Cover"),
+        503: kavitaOff,
+      },
     },
   }, async (req, reply) => {
     if (!(await kavitaEnabledAsync())) {
@@ -121,7 +161,20 @@ export async function kavitaRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/kavita/toc", {
     schema: {
       tags: ["connectors"],
-      querystring: tocQuery,
+      summary: "Get a Kavita book's table of contents",
+      description: "The chapters of the series' EPUB or PDF. `entries: []` means the book has no table of contents.",
+      querystring: describeProps(tocQuery, {
+        seriesId: "Kavita series id.",
+      }),
+    },
+    config: {
+      docResponses: {
+        200: typeRef("KavitaTocResult"),
+        400: validationError,
+        404: errorResponse("The series has no EPUB or PDF file (code `notFound`)."),
+        502: kavitaDown,
+        503: kavitaOff,
+      },
     },
   }, async (req) => {
     if (!(await kavitaEnabledAsync())) {
