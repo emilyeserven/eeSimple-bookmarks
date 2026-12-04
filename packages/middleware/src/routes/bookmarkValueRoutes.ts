@@ -13,6 +13,13 @@ import {
   updateBookmarkSections,
 } from "@/services/bookmarkValueEndpoints";
 import { NotFoundError } from "@/utils/errors";
+import {
+  readingStateDocs,
+  setChoicesDocs,
+  setProgressDocs,
+  updateSectionDocs,
+  updateSectionsDocs,
+} from "./bookmarkDocsSchema";
 import { bookmarkParams } from "./bookmarkParamsSchema";
 
 /**
@@ -166,6 +173,7 @@ export function registerBookmarkValueRoutes(app: FastifyInstance): void {
         + "Read-only. 404 when the bookmark does not exist.",
       params: bookmarkParams,
     },
+    config: readingStateDocs,
   }, async (req) => {
     const {
       id,
@@ -189,6 +197,7 @@ export function registerBookmarkValueRoutes(app: FastifyInstance): void {
       querystring: bookmarkSectionQuery,
       body: updateBookmarkSectionsBody,
     },
+    config: updateSectionsDocs,
   }, async (req) => {
     const {
       id,
@@ -212,6 +221,7 @@ export function registerBookmarkValueRoutes(app: FastifyInstance): void {
       querystring: bookmarkSectionQuery,
       body: updateBookmarkSectionBody,
     },
+    config: updateSectionDocs,
   }, async (req) => {
     const {
       id, sectionId,
@@ -236,6 +246,7 @@ export function registerBookmarkValueRoutes(app: FastifyInstance): void {
       params: bookmarkPropertyParams,
       body: setBookmarkProgressBody,
     },
+    config: setProgressDocs,
   }, async (req) => {
     const {
       id, property,
@@ -256,6 +267,7 @@ export function registerBookmarkValueRoutes(app: FastifyInstance): void {
       params: bookmarkPropertyParams,
       body: setBookmarkChoicesBody,
     },
+    config: setChoicesDocs,
   }, async (req) => {
     const {
       id, property,

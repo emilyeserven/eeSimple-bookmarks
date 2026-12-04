@@ -33,6 +33,7 @@ import { AppError, NotFoundError, ValidationError } from "@/utils/errors";
 import { registerBookmarkImageRoutes } from "./bookmarkImageRoutes";
 import { registerBookmarkPropertyFileRoutes } from "./bookmarkPropertyFileRoutes";
 import { registerBookmarkValueRoutes } from "./bookmarkValueRoutes";
+import { getBookmarkDocs, patchBookmarkDocs } from "./bookmarkDocsSchema";
 import { bookmarkImageParams, bookmarkParams } from "./bookmarkParamsSchema";
 import {
   bulkIdsBody,
@@ -290,8 +291,11 @@ function registerBookmarkCrudRoutes(app: FastifyInstance): void {
   app.get("/api/bookmarks/:id", {
     schema: {
       tags: ["bookmarks"],
+      summary: "One bookmark, fully hydrated",
+      description: "Read-only. For reading progress prefer GET /api/bookmarks/{id}/reading, which is compact.",
       params: bookmarkParams,
     },
+    config: getBookmarkDocs,
   }, async (req, reply) => {
     const {
       id,
@@ -328,6 +332,7 @@ function registerBookmarkCrudRoutes(app: FastifyInstance): void {
         params: bookmarkParams,
         body: updateBookmarkBody,
       },
+      config: patchBookmarkDocs,
     },
     async (req, reply) => {
       const {

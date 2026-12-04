@@ -59,6 +59,7 @@ import { relationshipTypeRoutes } from "@/routes/relationshipTypes";
 import { tagRoutes } from "@/routes/tags";
 import { websiteRoutes } from "@/routes/websites";
 import { youtubeChannelRoutes } from "@/routes/youtubeChannels";
+import { docResponsesTransform } from "@/routes/docResponses";
 
 /**
  * Whether to register the Swagger/OpenAPI docs (`/docs`).
@@ -140,6 +141,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   const enableDocs = docsEnabled();
   if (enableDocs) {
     await app.register(swagger, {
+      transform: docResponsesTransform,
       openapi: {
         info: {
           title: "eeSimple Bookmarks API",
