@@ -25,6 +25,7 @@ import { registerBulkDelete } from "@/routes/bulkDeleteRoute";
 import { deleteObject, getObjectStream, isObjectStoreConfigured } from "@/utils/objectStore";
 import { AppError, ImageTooLargeError, NoFileUploadedError, NotFoundError, StorageUnconfiguredError, ValidationError } from "@/utils/errors";
 import { imageGrabErrorReply } from "@/utils/imageGrabError";
+import { crudDocs, describeFrom, describeProps, duplicateName, entityImageDocs, errorResponse, invalidId, listOf, notFound, obj, str } from "@/routes/docResponses";
 
 const personParams = {
   type: "object",
@@ -143,6 +144,18 @@ const sourcePreviewQuery = {
   },
 } as const;
 
+const docs = crudDocs("Person", "Person");
+const imageDocs = entityImageDocs("Person", "avatar");
+const duplicate = duplicateName("person");
+const noStorage = errorResponse("Object storage isn't configured on this server (code `storageUnconfigured`).");
+const adopted = obj("Stored. Where the avatar is served from.", {
+  imageUrl: str("Versioned URL of the stored avatar (`…/image?v=…`)."),
+});
+const imageSourceDocs = {
+  source: "Where to find the avatar: `website` (the labeled website marked as the person's website, else the first one), `biography` (the labeled website marked as the biography; never guessed), or `social` (the social link for `platform`).",
+  platform: "Which social link to use. Required when `source` is `social`.",
+};
+
 /** Routes for the People taxonomy, mounted under `/api/people`. */
 export async function personRoutes(app: FastifyInstance): Promise<void> {
   registerBulkDelete(app, "/api/people", "people", bulkDeletePeople);
@@ -150,13 +163,25 @@ export async function personRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/people", {
     schema: {
       tags: ["people"],
+      summary: "List people",
+      description: "Every person (creator credited on bookmarks) with bookmark counts, links and associations.",
     },
+    config: docs.list,
   }, async () => listPeople());
 
   app.post("/api/people", {
     schema: {
       tags: ["people"],
-      body: createPersonBody,
+      summary: "Create a person",
+      body: describeFrom(createPersonBody, "Person", {
+        name: "Display name. Must be unique among people.",
+      }),
+    },
+    config: {
+      docResponses: {
+        ...docs.create.docResponses,
+        409: duplicate,
+      },
     },
   }, async (req, reply) => {
     const person = await createPerson(req.body as CreatePersonInput);
@@ -166,8 +191,19 @@ export async function personRoutes(app: FastifyInstance): Promise<void> {
   app.patch("/api/people/:id", {
     schema: {
       tags: ["people"],
+      summary: "Update a person",
+      description: "Partial update. List fields (`socialLinks`, `labeledWebsites`, `youtubeChannelIds`, `websiteIds`, `groupIds`) REPLACE the whole list: read the person first and send the full list back.",
       params: personParams,
-      body: updatePersonBody,
+      body: describeFrom(updatePersonBody, "UpdatePersonInput", {
+        name: "New display name. Must be unique among people.",
+        description: "Free-text description. `null` clears it.",
+      }),
+    },
+    config: {
+      docResponses: {
+        ...docs.update.docResponses,
+        409: duplicate,
+      },
     },
   }, async (req, reply) => {
     const {
@@ -181,8 +217,11 @@ export async function personRoutes(app: FastifyInstance): Promise<void> {
   app.delete("/api/people/:id", {
     schema: {
       tags: ["people"],
+      summary: "Delete a person",
+      description: "Deletes the person and their avatar, and removes them from every bookmark.",
       params: personParams,
     },
+    config: docs.remove,
   }, async (req, reply) => {
     const {
       id,
@@ -198,8 +237,17 @@ export async function personRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/people/:id/image", {
     schema: {
       tags: ["people"],
+      summary: "Upload a person's avatar",
+      description: "Multipart upload of one image file. Replaces any existing avatar.",
       params: personParams,
       consumes: ["multipart/form-data"],
+    },
+    config: {
+      docResponses: {
+        ...imageDocs.upload.docResponses,
+        400: errorResponse("No file was in the multipart body (code `noFileUploaded`)."),
+        415: errorResponse("The file isn't a readable image (code `unsupportedImage`)."),
+      },
     },
   }, async (req, reply) => {
     const {
@@ -231,8 +279,16 @@ export async function personRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/people/:id/image/auto", {
     schema: {
       tags: ["people"],
+      summary: "Fetch and store a person's avatar",
+      description: "Fetches the avatar from the chosen source (the page's `og:image`) and stores it, replacing any existing one.",
       params: personParams,
-      body: autoImageBody,
+      body: describeProps(autoImageBody, imageSourceDocs),
+    },
+    config: {
+      docResponses: {
+        ...imageDocs.auto.docResponses,
+        400: errorResponse("`source` is `social` without a `platform`, or the person has no URL for that source (code `validation`)."),
+      },
     },
   }, async (req, reply) => {
     const {
@@ -265,9 +321,11 @@ export async function personRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/people/:id/image/source-preview", {
     schema: {
       tags: ["people"],
+      summary: "Preview the avatar auto-capture would grab",
       params: personParams,
-      querystring: sourcePreviewQuery,
+      querystring: describeProps(sourcePreviewQuery, imageSourceDocs),
     },
+    config: imageDocs.sourcePreview,
   }, async (req, reply) => {
     const {
       id,
@@ -288,8 +346,10 @@ export async function personRoutes(app: FastifyInstance): Promise<void> {
   app.delete("/api/people/:id/image", {
     schema: {
       tags: ["people"],
+      summary: "Remove a person's avatar",
       params: personParams,
     },
+    config: imageDocs.remove,
   }, async (req, reply) => {
     const {
       id,
@@ -303,8 +363,11 @@ export async function personRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/people/:id/image", {
     schema: {
       tags: ["people"],
+      summary: "Get a person's avatar image",
+      description: "Streams the stored avatar bytes.",
       params: personParams,
     },
+    config: imageDocs.serve,
   }, async (req, reply) => {
     const {
       id,
@@ -322,6 +385,8 @@ export async function personRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/people/:id/image/from-channel", {
     schema: {
       tags: ["people"],
+      summary: "Use a YouTube channel's avatar for a person",
+      description: "Copies the channel's stored avatar onto the person.",
       params: personParams,
       body: {
         type: "object",
@@ -331,8 +396,17 @@ export async function personRoutes(app: FastifyInstance): Promise<void> {
           channelId: {
             type: "string",
             format: "uuid",
+            description: "The YouTube channel whose stored avatar to copy.",
           },
         },
+      },
+    },
+    config: {
+      docResponses: {
+        201: adopted,
+        400: invalidId,
+        404: errorResponse("The person or channel doesn't exist, or the channel has no stored avatar (code `notFound`)."),
+        503: noStorage,
       },
     },
   }, async (req, reply) => {
@@ -355,7 +429,19 @@ export async function personRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/people/:id/social-links/detect", {
     schema: {
       tags: ["people"],
+      summary: "Detect a person's social links from their website",
+      description: "Read-only: fetches the person's website and returns the GitHub, Goodreads and Bluesky profile links found there. Nothing is saved; PATCH `socialLinks` to keep them.",
       params: personParams,
+    },
+    config: {
+      docResponses: {
+        200: obj("The links found.", {
+          detected: listOf("SocialLink", "Profile links found on the website. Empty when none."),
+        }),
+        400: errorResponse("The person has no website URL (code `validation`)."),
+        404: notFound("Person"),
+        502: errorResponse("The website couldn't be fetched (code `internal`)."),
+      },
     },
   }, async (req, reply) => {
     const {
@@ -374,6 +460,8 @@ export async function personRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/people/:id/image/from-website", {
     schema: {
       tags: ["people"],
+      summary: "Use a website's favicon for a person",
+      description: "Copies the website's stored favicon onto the person.",
       params: personParams,
       body: {
         type: "object",
@@ -383,8 +471,17 @@ export async function personRoutes(app: FastifyInstance): Promise<void> {
           websiteId: {
             type: "string",
             format: "uuid",
+            description: "The website whose stored favicon to copy.",
           },
         },
+      },
+    },
+    config: {
+      docResponses: {
+        201: adopted,
+        400: invalidId,
+        404: errorResponse("The person or website doesn't exist, or the website has no stored favicon (code `notFound`)."),
+        503: noStorage,
       },
     },
   }, async (req, reply) => {

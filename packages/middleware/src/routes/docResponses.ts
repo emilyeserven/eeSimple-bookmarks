@@ -290,3 +290,8 @@ export function entityImageDocs(entity: string, noun: string) {
     },
   } satisfies Record<string, DocResponsesConfig>;
 }
+
+/** A 409 `Duplicate*Error`, e.g. `duplicateName("person")` → "Another person already has this name". */
+export function duplicateName(entity: string): Schema {
+  return errorResponse(`Another ${entity} already has this name (code \`duplicateName\`, \`params.name\`).`);
+}
