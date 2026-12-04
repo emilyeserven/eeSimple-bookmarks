@@ -68,9 +68,11 @@ export const updateBookmarkSectionBody = {
   properties: {
     completed: {
       type: "boolean",
+      description: "Mark the section complete (true) or not (false). Completing a tier-1 entry completes its children too.",
     },
     isFavorite: {
       type: "boolean",
+      description: "Star or unstar the section.",
     },
   },
 } as const;
@@ -101,13 +103,16 @@ export const updateBookmarkSectionsBody = {
         type: "string",
         minLength: 1,
       },
+      description: "Section entry ids to update (tier-1 or child). Give this or `upTo`, not both.",
     },
     upTo: {
       type: "string",
       minLength: 1,
+      description: "A section entry id: every entry in list order up to and including it is updated (\"read through chapter 5\"). Give this or `ids`.",
     },
     completed: {
       type: "boolean",
+      description: "The completion state to set. Defaults to true.",
     },
   },
 } as const;
@@ -120,10 +125,12 @@ export const setBookmarkProgressBody = {
     current: {
       type: "number",
       minimum: 0,
+      description: "How many items are done, e.g. pages read.",
     },
     total: {
       type: "number",
       minimum: 0,
+      description: "The total item count. Optional once the bookmark has a progress value; required for the first one.",
     },
   },
 } as const;
@@ -139,6 +146,7 @@ export const setBookmarkChoicesBody = {
         type: "string",
         minLength: 1,
       },
+      description: "The options to select: each an option's value slug or its label (case-insensitive). Replaces the selection; an empty array clears it.",
     },
   },
 } as const;

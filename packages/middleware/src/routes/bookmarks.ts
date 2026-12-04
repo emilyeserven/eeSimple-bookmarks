@@ -47,10 +47,35 @@ import {
   updateBookmarkBody,
   urlCheckQuery,
 } from "./bookmarksSchema";
+import { describeFrom, describeProps, errorResponse, invalidId, listOf, noContent, notFound, obj, str, typeRef, validationError } from "@/routes/docResponses";
 
 // Re-exported for the sections round-trip schema test (`tests/bookmarkSectionsSchema.test.ts`),
 // which imports `updateBookmarkBody` from `@/routes/bookmarks`.
 export { updateBookmarkBody } from "./bookmarksSchema";
+
+const bulkResults = listOf("BulkBookmarkResult", "One result per id, in request order. Always 200: check each `status`.");
+const bulkDocs = {
+  docResponses: {
+    200: bulkResults,
+    400: validationError,
+  },
+};
+const alreadySaved = errorResponse(
+  "The URL is already a bookmark, or already waiting in the Inbox (code `conflict`). Check with `GET /api/bookmarks/url-check`.",
+);
+const badUrl = errorResponse("Schema validation failed, or `url` isn't an http(s) URL (code `validation`).");
+const backfillDocs = {
+  docResponses: {
+    200: typeRef("TitleTagBackfillResult"),
+  },
+};
+const bookmarkFieldDocs = {
+  url: "The http(s) URL. `null` for a bookmark with no link (e.g. a book). Its website is linked from the host.",
+  description: "Free-text description. `null` clears it.",
+};
+const bookmarkIdsDocs = {
+  ids: "The bookmarks to change.",
+};
 
 /**
  * Set the response's `Content-Type` and, for a stored-verbatim SVG, lock it down. An SVG can carry
@@ -73,7 +98,17 @@ function registerBookmarkQueryRoutes(app: FastifyInstance): void {
   app.get("/api/bookmarks", {
     schema: {
       tags: ["bookmarks"],
-      querystring: listQuery,
+      summary: "List every bookmark",
+      description: "Every bookmark, fully hydrated, newest first. This can be large: prefer `POST /api/bookmarks/search`, which filters and pages.",
+      querystring: describeProps(listQuery, {
+        tags: "Only bookmarks carrying one of these tags or any of their descendant tags.",
+      }),
+    },
+    config: {
+      docResponses: {
+        200: listOf("Bookmark", "Every matching bookmark."),
+        400: validationError,
+      },
     },
   }, async (req) => {
     const {
@@ -86,7 +121,19 @@ function registerBookmarkQueryRoutes(app: FastifyInstance): void {
   app.post("/api/bookmarks/search", {
     schema: {
       tags: ["bookmarks"],
-      body: searchBookmarksBody,
+      summary: "Search bookmarks",
+      description: "Filters, sorts and pages bookmarks server-side. The way to find bookmarks: `{ \"search\": {}, \"q\": \"tokyo\", \"limit\": 25 }` is a text search over titles, names, URLs, descriptions and section names.",
+      body: describeFrom(searchBookmarksBody, "BookmarkSearchRequest", {
+        search: "Required facet filters: a `BookmarkSearch` object (see that schema; `{}` matches everything). Ids come from the taxonomy routes. `sort` sets the order.",
+        scope: "Optional entity scope, applied before `search`: a `BookmarkSearchScope` such as `{ \"kind\": \"category\", \"id\": \"…\" }`.",
+        titleSort: "Optional title-sort language context (`TitleSortContext`). Rarely needed.",
+      }),
+    },
+    config: {
+      docResponses: {
+        200: typeRef("BookmarkSearchResult"),
+        400: errorResponse("Schema validation failed, or `search`/`scope` has a bad shape (code `validation`)."),
+      },
     },
   }, async (req) => {
     const body = req.body as {
@@ -110,7 +157,16 @@ function registerBookmarkQueryRoutes(app: FastifyInstance): void {
   app.get("/api/bookmarks/on-host", {
     schema: {
       tags: ["bookmarks"],
-      querystring: onHostQuery,
+      summary: "List bookmarks on a host",
+      querystring: describeProps(onHostQuery, {
+        domain: "A host, e.g. `bit.ly`. Matches bookmarks whose URL is on that host.",
+      }),
+    },
+    config: {
+      docResponses: {
+        200: listOf("BookmarkUrlSummary", "Bookmarks whose URL is on the host."),
+        400: validationError,
+      },
     },
   }, async (req) => {
     const {
@@ -122,7 +178,21 @@ function registerBookmarkQueryRoutes(app: FastifyInstance): void {
   app.get("/api/bookmarks/url-check", {
     schema: {
       tags: ["bookmarks"],
-      querystring: urlCheckQuery,
+      summary: "Check whether a URL is already bookmarked",
+      description: "Read-only. Returns the exact match, a same-path match, and bookmarks sharing an ISBN/Plex/Kavita/feed identity. Call before creating to avoid duplicates.",
+      querystring: describeProps(urlCheckQuery, {
+        url: "The URL to check. It is cleaned the same way a save would clean it.",
+        isbn: "Also find bookmarks with this ISBN.",
+        plexRatingKey: "Also find bookmarks linked to this Plex item.",
+        kavitaSeriesId: "Also find bookmarks linked to this Kavita series.",
+        feedUrl: "Also find bookmarks with this podcast feed URL.",
+      }),
+    },
+    config: {
+      docResponses: {
+        200: typeRef("BookmarkUrlDuplicateResult"),
+        400: errorResponse("Neither `url` nor an identity field was given (code `validation`)."),
+      },
     },
   }, async (req) => {
     const {
@@ -152,7 +222,17 @@ function registerBookmarkBulkRoutes(app: FastifyInstance): void {
   app.post("/api/bookmarks/bulk-url", {
     schema: {
       tags: ["bookmarks"],
-      body: bulkUrlBody,
+      summary: "Change the URL of several bookmarks",
+      description: "Per-item results; a URL that would duplicate another bookmark, or is unchanged, is skipped.",
+      body: describeProps(bulkUrlBody, {
+        items: "`{ id, url }` pairs: the new URL for each bookmark. A URL another bookmark already has is skipped.",
+      }),
+    },
+    config: {
+      docResponses: {
+        200: listOf("BulkUrlUpdateResult", "One result per item, in request order."),
+        400: validationError,
+      },
     },
   }, async (req) => {
     const {
@@ -164,8 +244,13 @@ function registerBookmarkBulkRoutes(app: FastifyInstance): void {
   app.post("/api/bookmarks/bulk-delete", {
     schema: {
       tags: ["bookmarks"],
-      body: bulkIdsBody,
+      summary: "Delete several bookmarks",
+      description: "Deletes each bookmark independently. Unknown ids are reported, not thrown.",
+      body: describeProps(bulkIdsBody, {
+        ids: "The bookmarks to delete (UUIDs, at least one).",
+      }),
     },
+    config: bulkDocs,
   }, async (req) => {
     const {
       ids,
@@ -176,8 +261,14 @@ function registerBookmarkBulkRoutes(app: FastifyInstance): void {
   app.post("/api/bookmarks/bulk", {
     schema: {
       tags: ["bookmarks"],
-      body: bulkUpdateBody,
+      summary: "Update several bookmarks",
+      description: "Applies one patch to each bookmark. Every array in `patch` REPLACES that array on each bookmark.",
+      body: describeProps(bulkUpdateBody, {
+        ...bookmarkIdsDocs,
+        patch: "The same fields as `PATCH /api/bookmarks/{id}`, applied to every bookmark, with the same replace-whole-array rule for each array you send. To add or remove tags without replacing them, use `POST /api/bookmarks/bulk-tags`.",
+      }),
     },
+    config: bulkDocs,
   }, async (req) => {
     const {
       ids, patch,
@@ -189,8 +280,15 @@ function registerBookmarkBulkRoutes(app: FastifyInstance): void {
   app.post("/api/bookmarks/bulk-tags", {
     schema: {
       tags: ["bookmarks"],
-      body: bulkTagsBody,
+      summary: "Add or remove tags on several bookmarks",
+      description: "The safe way to tag many bookmarks: adds or removes only the given tags.",
+      body: describeProps(bulkTagsBody, {
+        ...bookmarkIdsDocs,
+        tagIds: "Tags to add to, or remove from, each bookmark. Their other tags are kept.",
+        op: "`add` or `remove`.",
+      }),
     },
+    config: bulkDocs,
   }, async (req) => {
     const {
       ids, tagIds, op,
@@ -204,14 +302,20 @@ function registerBookmarkBulkRoutes(app: FastifyInstance): void {
   app.post("/api/bookmarks/backfill-title-tags", {
     schema: {
       tags: ["bookmarks"],
+      summary: "Auto-tag every bookmark from its title",
+      description: "Runs the title-matching tag automation over all bookmarks. Additive: no tag is removed. Can take a while.",
     },
+    config: backfillDocs,
   }, async () => backfillTitleTags());
 
   // Apply the "auto-apply locations from title" automation to every existing bookmark (additive).
   app.post("/api/bookmarks/backfill-title-locations", {
     schema: {
       tags: ["bookmarks"],
+      summary: "Auto-apply locations to every bookmark from its title",
+      description: "Runs the title-matching location automation over all bookmarks. Additive: no location is removed.",
     },
+    config: backfillDocs,
   }, async () => backfillTitleLocations());
 }
 
@@ -222,6 +326,8 @@ function registerBookmarkCrudRoutes(app: FastifyInstance): void {
   app.post("/api/bookmarks/inbox", {
     schema: {
       tags: ["bookmarks"],
+      summary: "Save a URL to the Inbox",
+      description: "Queues the URL in the Inbox for review rather than creating a bookmark. Returns the Inbox item's id.",
       body: {
         type: "object",
         required: ["url"],
@@ -230,11 +336,22 @@ function registerBookmarkCrudRoutes(app: FastifyInstance): void {
           url: {
             type: "string",
             format: "uri",
+            description: "The http(s) URL to save.",
           },
           title: {
             type: "string",
+            description: "Optional title. Defaults to the URL.",
           },
         },
+      },
+    },
+    config: {
+      docResponses: {
+        201: obj("Queued.", {
+          id: str("The Inbox (import) item id. Not a bookmark id."),
+        }),
+        400: badUrl,
+        409: alreadySaved,
       },
     },
   }, async (req, reply) => {
@@ -258,6 +375,8 @@ function registerBookmarkCrudRoutes(app: FastifyInstance): void {
   app.post("/api/bookmarks/quick-add", {
     schema: {
       tags: ["bookmarks"],
+      summary: "Add a bookmark from just a URL",
+      description: "Creates the bookmark straight away, applying autofill rules, category/tag defaults and image capture like an approved Inbox item. Use `POST /api/bookmarks` to set fields yourself.",
       body: {
         type: "object",
         required: ["url"],
@@ -266,11 +385,22 @@ function registerBookmarkCrudRoutes(app: FastifyInstance): void {
           url: {
             type: "string",
             format: "uri",
+            description: "The http(s) URL to save.",
           },
           title: {
             type: "string",
+            description: "Optional title. Defaults to the URL.",
           },
         },
+      },
+    },
+    config: {
+      docResponses: {
+        201: obj("Created.", {
+          id: str("The new bookmark id."),
+        }),
+        400: badUrl,
+        409: alreadySaved,
       },
     },
   }, async (req, reply) => {
@@ -308,7 +438,18 @@ function registerBookmarkCrudRoutes(app: FastifyInstance): void {
   app.post("/api/bookmarks", {
     schema: {
       tags: ["bookmarks"],
-      body: createBookmarkBody,
+      summary: "Create a bookmark",
+      description: "Creates a bookmark with the fields given. Doesn't check for duplicates: call `GET /api/bookmarks/url-check` first. `title` is required; `categoryId` defaults to the Default category.",
+      body: describeFrom(createBookmarkBody, "CreateBookmarkInput", {
+        ...bookmarkFieldDocs,
+        title: "Display title. Required.",
+      }),
+    },
+    config: {
+      docResponses: {
+        201: typeRef("Bookmark", "Created. The new, hydrated bookmark."),
+        400: errorResponse("Schema validation failed, or `url`/`secondaryUrl` isn't an http(s) URL (code `validation`)."),
+      },
     },
   }, async (req, reply) => {
     const input = req.body as CreateBookmarkInput;
@@ -330,7 +471,10 @@ function registerBookmarkCrudRoutes(app: FastifyInstance): void {
         summary: "Update a bookmark (WARNING: each *Values array you send replaces all values of that type)",
         description: WHOLE_PATCH_DESCRIPTION,
         params: bookmarkParams,
-        body: updateBookmarkBody,
+        body: describeFrom(updateBookmarkBody, "CreateBookmarkInput", {
+          ...bookmarkFieldDocs,
+          title: "New display title.",
+        }),
       },
       config: patchBookmarkDocs,
     },
@@ -354,7 +498,16 @@ function registerBookmarkCrudRoutes(app: FastifyInstance): void {
   app.delete("/api/bookmarks/:id", {
     schema: {
       tags: ["bookmarks"],
+      summary: "Delete a bookmark",
+      description: "Deletes the bookmark with its values, images and relationships.",
       params: bookmarkParams,
+    },
+    config: {
+      docResponses: {
+        204: noContent("Deleted. No body."),
+        400: invalidId,
+        404: notFound("Bookmark"),
+      },
     },
   }, async (req, reply) => {
     const {
@@ -372,6 +525,8 @@ function registerBookmarkRelationshipRoutes(app: FastifyInstance): void {
   app.put("/api/bookmarks/:id/relationships", {
     schema: {
       tags: ["bookmarks"],
+      summary: "Replace a bookmark's relationships",
+      description: "Sets the full list of typed links from this bookmark to others, and returns the bookmark. An empty list removes them all.",
       params: bookmarkParams,
       body: {
         type: "object",
@@ -380,6 +535,10 @@ function registerBookmarkRelationshipRoutes(app: FastifyInstance): void {
         properties: {
           relationships: {
             type: "array",
+            description: "Every relationship the bookmark should have: the other `bookmarkId`, a `relationshipTypeId` "
+              + "(from `/api/relationship-types`), an optional `label`, and for directional types `direction` "
+              + "(the other bookmark's role, default `child`). Replaces the whole set, in both directions. "
+              + "Self-links and unknown types are ignored.",
             items: {
               type: "object",
               required: ["bookmarkId", "relationshipTypeId"],
@@ -406,6 +565,13 @@ function registerBookmarkRelationshipRoutes(app: FastifyInstance): void {
           },
         },
       } as const,
+    },
+    config: {
+      docResponses: {
+        200: typeRef("Bookmark", "The bookmark, with its relationships after the change."),
+        400: validationError,
+        404: notFound("Bookmark"),
+      },
     },
   }, async (req, reply) => {
     const {

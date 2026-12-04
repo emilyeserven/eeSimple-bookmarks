@@ -211,8 +211,9 @@ export function describeProps<T extends ObjectSchema>(schema: T, descriptions: R
 /**
  * Like {@link describeProps}, but fills each property's description from the same-named field of a
  * wire type's JSDoc (`docSchemas.gen.ts`), so a request body is documented by the comments on the
- * type it writes. `overrides` win, and are the place to say what the type's comment doesn't (create
- * defaults, PATCH semantics). Properties with no matching documented field stay undescribed.
+ * type it writes. A description already on the schema property is kept. `overrides` win over both, and
+ * are the place to say what the type's comment doesn't (create defaults, PATCH semantics). Properties
+ * with no matching documented field stay undescribed.
  */
 export function describeFrom<T extends ObjectSchema>(
   schema: T,
@@ -221,9 +222,12 @@ export function describeFrom<T extends ObjectSchema>(
 ): T {
   const typeProps = (docSchemas[typeName]?.properties ?? {}) as Record<string, Schema>;
   const descriptions: Record<string, string> = {};
-  for (const key of Object.keys(schema.properties)) {
+  for (const [key, property] of Object.entries(schema.properties)) {
+    // A description written on the schema itself (e.g. a PATCH warning) outranks the type's comment.
+    const own = (property as Schema).description;
     const fromType = typeProps[key]?.description;
-    if (typeof fromType === "string") descriptions[key] = fromType;
+    if (typeof own === "string") descriptions[key] = own;
+    else if (typeof fromType === "string") descriptions[key] = fromType;
   }
   return describeProps(schema, {
     ...descriptions,

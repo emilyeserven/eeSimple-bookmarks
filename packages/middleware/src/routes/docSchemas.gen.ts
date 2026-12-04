@@ -67,6 +67,459 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "Live status of the in-progress (or just-completed) background image auto-fetch job."
   },
+  "Bookmark": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "url": {
+        "type": "string",
+        "nullable": true,
+        "description": "The bookmarked URL (http/https), possibly cleaned of tracking/query params."
+      },
+      "originalUrl": {
+        "type": "string",
+        "nullable": true,
+        "description": "Original URL before any cleanup was applied, or `null` when no cleanup was performed."
+      },
+      "secondaryUrl": {
+        "type": "string",
+        "nullable": true,
+        "description": "Optional second link (surfaced as \"Download URL\" in the UI) — e.g. a download / read link vs the\nprimary landing page. A passive scalar: unlike `url` it drives no website/channel/duplicate\nderivation and is not scanned."
+      },
+      "title": {
+        "type": "string",
+        "description": "Human-friendly title, e.g. \"GitHub\"."
+      },
+      "description": {
+        "type": "string",
+        "nullable": true,
+        "description": "Optional free-form description."
+      },
+      "image": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BookmarkImage"
+          }
+        ],
+        "nullable": true,
+        "description": "The main image attached to this bookmark, or `null` when none has been set. Mirrors the `isMain` entry of `images`."
+      },
+      "images": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/BookmarkImage"
+        },
+        "description": "All images kept on this bookmark, main first then by `sortOrder`. Empty when none have been set."
+      },
+      "screenshot": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BookmarkImage"
+          }
+        ],
+        "nullable": true,
+        "description": "A Browserless-captured page screenshot, or `null` when none has been taken. Used as image fallback when `image` is null."
+      },
+      "screenshotSettings": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BookmarkScreenshotSettings"
+          }
+        ],
+        "nullable": true,
+        "description": "The capture settings last used to take `screenshot`, remembered so the image-edit form can\nprefill them the next time this bookmark's screenshot is retaken. `null` when no screenshot has\nbeen captured yet; individual fields are `null` when that setting wasn't explicitly requested for\nthe stored capture (e.g. the bulk auto-fetch fallback, which takes a screenshot with no options)."
+      },
+      "imageDisplayPreference": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "image",
+          "screenshot"
+        ],
+        "description": "Which of `image`/`screenshot` the cover should display; always resolved to a concrete value (`null` in the database hydrates to `\"auto\"`)."
+      },
+      "reelArchive": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/InstagramReelArchive"
+          }
+        ],
+        "nullable": true,
+        "description": "A self-contained capture of the bookmark's Instagram reel video, or `null` when none has been archived."
+      },
+      "imageAutoGrabError": {
+        "type": "string",
+        "enum": [
+          "no_image",
+          "bad_image",
+          "blocked",
+          "server_error",
+          "fetch_error"
+        ],
+        "nullable": true,
+        "description": "Specific reason the last image auto-grab attempt failed, or `null` when not yet attempted or the last attempt succeeded."
+      },
+      "categoryId": {
+        "type": "string",
+        "description": "Id of the category this bookmark belongs to (always set; the built-in \"Default\" when unassigned)."
+      },
+      "website": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BookmarkWebsite"
+          }
+        ],
+        "nullable": true,
+        "description": "The website this bookmark belongs to (auto-linked by URL host), or `null` when the URL has no host."
+      },
+      "mediaType": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BookmarkMediaType"
+          }
+        ],
+        "nullable": true,
+        "description": "The media type of this bookmark (Video, Article, …), or `null` when unset."
+      },
+      "languageUsages": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/LanguageUsage"
+        },
+        "description": "Languages associated with this bookmark, each qualified by a usage level (dub/subtitles/…)."
+      },
+      "names": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/EntityName"
+        },
+        "description": "Multilingual titles for this bookmark, each labelled by language; the `isPrimary` row mirrors `title`."
+      },
+      "youtubeChannel": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BookmarkYouTubeChannel"
+          }
+        ],
+        "nullable": true,
+        "description": "The YouTube channel this bookmark belongs to (auto-linked for YouTube videos), or `null`."
+      },
+      "newsletter": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BookmarkNewsletter"
+          }
+        ],
+        "nullable": true,
+        "description": "The newsletter this bookmark was imported from, or `null`."
+      },
+      "kavitaSeriesId": {
+        "type": "number",
+        "nullable": true,
+        "description": "Id of the linked series on the connected Kavita server, or `null` when not linked."
+      },
+      "kavitaLibraryId": {
+        "type": "number",
+        "nullable": true,
+        "description": "Id of the Kavita library containing the linked series (needed for the web UI deep link)."
+      },
+      "kavitaSeriesName": {
+        "type": "string",
+        "nullable": true,
+        "description": "Display name of the linked Kavita series, denormalized at link time."
+      },
+      "plexRatingKey": {
+        "type": "string",
+        "nullable": true,
+        "description": "`ratingKey` of the linked item on the connected Plex server, or `null` when not linked."
+      },
+      "plexItemType": {
+        "type": "string",
+        "nullable": true,
+        "description": "Plex item type of the linked item (`movie`/`show`/`episode`/`artist`/`album`/`track`/…), or `null`."
+      },
+      "plexItemTitle": {
+        "type": "string",
+        "nullable": true,
+        "description": "Display title of the linked Plex item, denormalized at link time."
+      },
+      "isbn": {
+        "type": "string",
+        "nullable": true,
+        "description": "ISBN/ASIN of this item (books), or `null` when unset."
+      },
+      "year": {
+        "type": "number",
+        "nullable": true,
+        "description": "Publication/release year of this item, or `null` when unset."
+      },
+      "wikidataId": {
+        "type": "string",
+        "nullable": true,
+        "description": "Wikidata QID resolved for this item, or `null` when unset."
+      },
+      "wikipediaLinkEn": {
+        "type": "string",
+        "nullable": true,
+        "description": "English Wikipedia article link for this item, or `null`."
+      },
+      "wikipediaLinkLocal": {
+        "type": "string",
+        "nullable": true,
+        "description": "Local-language Wikipedia article link for this item, or `null`."
+      },
+      "feedUrl": {
+        "type": "string",
+        "nullable": true,
+        "description": "Podcast RSS/XML feed URL (canonical sync source), or `null`."
+      },
+      "itunesId": {
+        "type": "number",
+        "nullable": true,
+        "description": "Apple Podcasts (iTunes) numeric id, or `null`."
+      },
+      "itunesUrl": {
+        "type": "string",
+        "nullable": true,
+        "description": "Apple Podcasts (iTunes) page URL, or `null`."
+      },
+      "spotifyUrl": {
+        "type": "string",
+        "nullable": true,
+        "description": "Spotify page URL for this item, or `null`."
+      },
+      "pocketCastsUuid": {
+        "type": "string",
+        "nullable": true,
+        "description": "Pocket Casts podcast UUID, or `null`."
+      },
+      "pocketCastsUrl": {
+        "type": "string",
+        "nullable": true,
+        "description": "Pocket Casts page URL, or `null`."
+      },
+      "defaultLinkProvider": {
+        "type": "string",
+        "nullable": true,
+        "description": "Which listening-service link this item links out to by default, or `null`."
+      },
+      "import": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BookmarkImport"
+          }
+        ],
+        "nullable": true,
+        "description": "The import event this bookmark was created from, or `null`."
+      },
+      "tags": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/BookmarkTag"
+        },
+        "description": "Tags assigned to this bookmark, drawn from the taxonomy."
+      },
+      "genreMoods": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/BookmarkGenreMood"
+        },
+        "description": "Genres & Moods entries assigned to this bookmark, drawn from the taxonomy."
+      },
+      "taxonomyTerms": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/BookmarkTaxonomyTerm"
+        },
+        "description": "User-configurable-taxonomy terms assigned to this bookmark (across all taxonomies, each tagged\nwith its `taxonomyId` so the UI can bucket them per taxonomy). The generic successor to\n`genreMoods`; empty until taxonomies exist."
+      },
+      "locations": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/BookmarkLocation"
+        },
+        "description": "Locations assigned to this bookmark, drawn from the Locations taxonomy."
+      },
+      "blacklistedTagIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Tag IDs that should never be auto-applied to this bookmark by autofill rules."
+      },
+      "blacklistedLocationIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Location IDs that should never be auto-applied to this bookmark by autofill rules."
+      },
+      "people": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/BookmarkPerson"
+        },
+        "description": "People (individual creators) credited for this bookmarked item."
+      },
+      "groups": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/BookmarkGroup"
+        },
+        "description": "Groups (group creators, e.g. bands/companies) credited for this bookmarked item."
+      },
+      "numberValues": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/BookmarkNumberValue"
+        },
+        "description": "Number-typed custom property values (includes computed `calculate` results) assigned to this bookmark."
+      },
+      "booleanValues": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/BookmarkBooleanValue"
+        },
+        "description": "Boolean custom property values assigned to this bookmark."
+      },
+      "dateTimeValues": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/BookmarkDateTimeValue"
+        },
+        "description": "Date/time custom property values assigned to this bookmark."
+      },
+      "choicesValues": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/BookmarkChoicesValue"
+        },
+        "description": "Choices custom property values assigned to this bookmark."
+      },
+      "progressValues": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/BookmarkProgressValue"
+        },
+        "description": "Item-in-items custom property values assigned to this bookmark."
+      },
+      "sectionsValues": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/BookmarkSectionsValue"
+        },
+        "description": "Sections custom property values (chapters, page ranges, URL anchors) assigned to this bookmark."
+      },
+      "textValues": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/BookmarkTextValue"
+        },
+        "description": "Plain text custom property values assigned to this bookmark."
+      },
+      "fileValues": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/BookmarkFileValue"
+        },
+        "description": "Image/file custom property values assigned to this bookmark. Unlike the scalar value arrays,\nthese are NOT part of `CreateBookmarkInput`/`UpdateBookmarkInput`: the blobs are uploaded\nthrough dedicated multipart routes, never the bookmark JSON payload."
+      },
+      "relationships": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/BookmarkRelationship"
+        },
+        "description": "Typed relationships from this bookmark to other bookmarks (see `BookmarkRelationship`)."
+      },
+      "priority": {
+        "type": "number",
+        "description": "Homepage ordering weight; higher values appear first."
+      },
+      "createdAt": {
+        "type": "string",
+        "description": "ISO-8601 timestamp of when the bookmark was created."
+      },
+      "updatedAt": {
+        "type": "string",
+        "nullable": true,
+        "description": "ISO-8601 timestamp of when the bookmark was last edited, or `null` when never updated."
+      },
+      "hasFillableFields": {
+        "type": "boolean",
+        "description": "Whether the bookmark's linked website has ≥1 extension-fill rule targeting a bookmark field that\nis currently empty on this bookmark — i.e. a rule the extension could actually fill. Derived at\nhydration time via `websiteRulesCanFill`; drives the \"Fillable fields\" search facet and the\n`fillable-fields` condition leaf. `false` when the bookmark has no website or nothing left to fill."
+      },
+      "hasAnyFillableField": {
+        "type": "boolean",
+        "description": "Whether the bookmark's linked website has ≥1 extension-fill rule targeting a bookmark field\n**regardless of whether that field is currently filled** — i.e. the bookmark has fillable fields\nat all. Derived at hydration time via `websiteRulesHaveFillableField`; drives the \"Has fillable\nfields\" option of the search facet. `hasFillableFields` implies `hasAnyFillableField` (an unfilled\nfield is still a fillable field); the two differ only when every fillable field is already filled."
+      }
+    },
+    "required": [
+      "id",
+      "url",
+      "originalUrl",
+      "secondaryUrl",
+      "title",
+      "description",
+      "image",
+      "images",
+      "screenshot",
+      "screenshotSettings",
+      "imageDisplayPreference",
+      "reelArchive",
+      "imageAutoGrabError",
+      "categoryId",
+      "website",
+      "mediaType",
+      "languageUsages",
+      "names",
+      "youtubeChannel",
+      "newsletter",
+      "kavitaSeriesId",
+      "kavitaLibraryId",
+      "kavitaSeriesName",
+      "plexRatingKey",
+      "plexItemType",
+      "plexItemTitle",
+      "isbn",
+      "year",
+      "wikidataId",
+      "wikipediaLinkEn",
+      "wikipediaLinkLocal",
+      "feedUrl",
+      "itunesId",
+      "itunesUrl",
+      "spotifyUrl",
+      "pocketCastsUuid",
+      "pocketCastsUrl",
+      "defaultLinkProvider",
+      "import",
+      "tags",
+      "genreMoods",
+      "taxonomyTerms",
+      "locations",
+      "blacklistedTagIds",
+      "blacklistedLocationIds",
+      "people",
+      "groups",
+      "numberValues",
+      "booleanValues",
+      "dateTimeValues",
+      "choicesValues",
+      "progressValues",
+      "sectionsValues",
+      "textValues",
+      "fileValues",
+      "relationships",
+      "priority",
+      "createdAt",
+      "updatedAt",
+      "hasFillableFields",
+      "hasAnyFillableField"
+    ],
+    "description": "A single saved bookmark."
+  },
   "BookmarkBooleanValue": {
     "type": "object",
     "properties": {
@@ -119,19 +572,79 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "A date/time custom property value carried on a bookmark. The `value` is the canonical string\nencoding for the property's `DateTimeFormat` (`\"YYYY-MM-DD\"`, `\"HH:MM\"`, or\n`\"YYYY-MM-DDTHH:MM\"`)."
   },
+  "BookmarkFieldSort": {
+    "type": "object",
+    "properties": {
+      "primary": {
+        "$ref": "#/components/schemas/BookmarkSortDimension"
+      },
+      "secondary": {
+        "$ref": "#/components/schemas/BookmarkSortDimension"
+      }
+    },
+    "required": [
+      "primary"
+    ],
+    "description": "A primary (required) and optional secondary tie-breaking sort dimension."
+  },
+  "BookmarkFileValue": {
+    "type": "object",
+    "properties": {
+      "propertyId": {
+        "type": "string"
+      },
+      "url": {
+        "type": "string",
+        "description": "Serving URL for the bytes, with a `?v=<createdAt>` cache-bust suffix."
+      },
+      "contentType": {
+        "type": "string",
+        "description": "MIME type of the stored bytes (`\"image/webp\"` for `image`, the original type for `file`)."
+      },
+      "byteSize": {
+        "type": "number",
+        "description": "Size of the stored bytes."
+      },
+      "originalFilename": {
+        "type": "string",
+        "nullable": true,
+        "description": "Original upload filename (used for `file` downloads), or `null` when unknown."
+      },
+      "width": {
+        "type": "number",
+        "nullable": true,
+        "description": "Pixel width — set for `image` values, `null` for `file` values."
+      },
+      "height": {
+        "type": "number",
+        "nullable": true,
+        "description": "Pixel height — set for `image` values, `null` for `file` values."
+      }
+    },
+    "required": [
+      "propertyId",
+      "url",
+      "contentType",
+      "byteSize",
+      "originalFilename",
+      "width",
+      "height"
+    ],
+    "description": "An `image`/`file` custom property value carried on a bookmark. The bytes live in object storage;\nthis carries only the serving metadata (the storage `objectKey` is intentionally not exposed)."
+  },
   "BookmarkGenreMood": {
     "type": "object",
     "properties": {
       "id": {
         "type": "string"
       },
-      "name": {
-        "type": "string",
-        "description": "Display name, unique among its siblings."
-      },
       "slug": {
         "type": "string",
         "description": "URL-friendly identifier derived from the name; unique across all entries."
+      },
+      "name": {
+        "type": "string",
+        "description": "Display name, unique among its siblings."
       },
       "parentId": {
         "type": "string",
@@ -141,11 +654,228 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     },
     "required": [
       "id",
-      "name",
       "slug",
+      "name",
       "parentId"
     ],
     "description": "Lightweight shape carried on a bookmark (or other owner) — enough to render and link."
+  },
+  "BookmarkGroup": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "slug": {
+        "type": "string",
+        "description": "URL-friendly identifier derived from the name. Unique."
+      },
+      "name": {
+        "type": "string",
+        "description": "Display name, e.g. \"O'Reilly Media\". Unique."
+      }
+    },
+    "required": [
+      "id",
+      "slug",
+      "name"
+    ],
+    "description": "Lightweight group shape carried on a bookmark."
+  },
+  "BookmarkImage": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "description": "Stable id of this image row. A bookmark may hold several images; `id` identifies one for the\nper-image routes (`/api/bookmarks/<id>/images/<imageId>`). The main image also surfaces on\n`Bookmark.image` for back-compat."
+      },
+      "url": {
+        "type": "string",
+        "description": "Serving URL on the API, e.g. `/api/bookmarks/<id>/images/<imageId>?v=<version>`."
+      },
+      "width": {
+        "type": "number",
+        "description": "Pixel width of the stored (already-resized) image."
+      },
+      "height": {
+        "type": "number",
+        "description": "Pixel height of the stored (already-resized) image."
+      },
+      "source": {
+        "type": "string",
+        "enum": [
+          "screenshot",
+          "upload",
+          "og"
+        ],
+        "description": "How the image was obtained: a manual upload, the page's `og:image`, or a Browserless screenshot."
+      },
+      "isMain": {
+        "type": "boolean",
+        "description": "Whether this is the bookmark's main/primary image. Exactly one image per bookmark is main."
+      },
+      "sortOrder": {
+        "type": "number",
+        "description": "Display order among a bookmark's images (the main image sorts first regardless)."
+      }
+    },
+    "required": [
+      "id",
+      "url",
+      "width",
+      "height",
+      "source",
+      "isMain",
+      "sortOrder"
+    ],
+    "description": "The image attached to a bookmark. The bytes live in object storage; this carries only what the\nUI needs to render it. `url` points at the API serving endpoint (it embeds a `?v=` version param\nso a replaced image busts the browser cache)."
+  },
+  "BookmarkImport": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string",
+        "nullable": true,
+        "description": "The import label (provided title / source URL / uploaded filename), or `null`."
+      },
+      "createdAt": {
+        "type": "string",
+        "description": "ISO-8601 timestamp of when the import was created."
+      }
+    },
+    "required": [
+      "id",
+      "title",
+      "createdAt"
+    ],
+    "description": "Lightweight import shape carried on a bookmark (the import event it was created from)."
+  },
+  "BookmarkLocation": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "slug": {
+        "type": "string",
+        "description": "URL-friendly identifier derived from the name; unique across all locations."
+      },
+      "name": {
+        "type": "string",
+        "description": "Primary display title, unique among its siblings."
+      },
+      "parentId": {
+        "type": "string",
+        "nullable": true,
+        "description": "Parent location id, or `null` for a root-level location."
+      },
+      "placeType": {
+        "type": "string",
+        "nullable": true,
+        "description": "Loose place classification (e.g. `\"city\"`, `\"region\"`, `\"country\"`), or `null`."
+      },
+      "locationRelation": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BookmarkLocationRelation"
+          }
+        ],
+        "nullable": true
+      }
+    },
+    "required": [
+      "id",
+      "slug",
+      "name",
+      "parentId",
+      "placeType",
+      "locationRelation"
+    ],
+    "description": "Lightweight location shape carried on a bookmark — plus the relation this bookmark expresses toward\nthis specific location (`null` when the `(bookmark, location)` edge has no relation set)."
+  },
+  "BookmarkLocationRelation": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "slug": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "slug",
+      "name"
+    ],
+    "description": "Lightweight relation shape carried on a bookmark's location edge and on a location's derived list."
+  },
+  "BookmarkMediaType": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "slug": {
+        "type": "string",
+        "description": "URL-friendly identifier derived from the name (e.g. `\"video\"`). Unique."
+      },
+      "name": {
+        "type": "string",
+        "description": "Display name, e.g. `\"Video\"`. Unique."
+      },
+      "icon": {
+        "type": "string",
+        "nullable": true,
+        "description": "Optional Lucide icon name shown in the MediaTypePill on bookmark cards."
+      },
+      "parentId": {
+        "type": "string",
+        "nullable": true,
+        "description": "Id of the parent media type, or `null` for a top-level (root) type. One level of nesting only."
+      },
+      "builtIn": {
+        "type": "boolean",
+        "description": "Whether this is a seeded built-in (protected from rename/delete)."
+      }
+    },
+    "required": [
+      "id",
+      "slug",
+      "name",
+      "icon",
+      "parentId",
+      "builtIn"
+    ],
+    "description": "Lightweight media-type shape carried on a bookmark. `builtIn` lets the card translate seeded names."
+  },
+  "BookmarkNewsletter": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "slug": {
+        "type": "string",
+        "description": "URL-friendly identifier derived from the name. Unique."
+      },
+      "name": {
+        "type": "string",
+        "description": "Human-friendly publication name; renamable."
+      }
+    },
+    "required": [
+      "id",
+      "slug",
+      "name"
+    ],
+    "description": "Lightweight newsletter shape carried on a bookmark."
   },
   "BookmarkNumberValue": {
     "type": "object",
@@ -168,19 +898,747 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "A number custom property value carried on a bookmark."
   },
+  "BookmarkPerson": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "slug": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "slug",
+      "name"
+    ],
+    "description": "Lightweight person shape carried on a bookmark."
+  },
+  "BookmarkProgressValue": {
+    "type": "object",
+    "properties": {
+      "propertyId": {
+        "type": "string"
+      },
+      "current": {
+        "type": "number",
+        "description": "The \"current\" count (e.g. pages read)."
+      },
+      "total": {
+        "type": "number",
+        "description": "The \"total\" count (e.g. total pages)."
+      },
+      "textOverride": {
+        "type": "object",
+        "properties": {
+          "beforeText": {
+            "type": "string",
+            "nullable": true
+          },
+          "betweenText": {
+            "type": "string",
+            "nullable": true
+          },
+          "afterText": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "nullable": true,
+        "description": "Optional per-bookmark override of the counter-word text segments (before/between/after the\nnumbers). Each null/absent field inherits the property's per-media-type override\n(`ItemInItemsMediaTypeTexts`), then the property base text — so one bookmark can read\n\"chapter 3 of 12\" while its siblings inherit \"3 of 12 pages\". Display-only (not matched/sorted).\n`null` = inherit everything."
+      },
+      "autoSpace": {
+        "type": "boolean",
+        "nullable": true,
+        "description": "Per-bookmark toggle for auto-spacing the counter-word segments when rendered: `null`/absent/`true`\n(the default) joins the non-empty segments with single spaces (e.g. `page`/`of`/`pages` →\n\"page 5 of 200 pages\"); `false` concatenates the raw segments verbatim (e.g. a tight `between:\"/\"`\n→ \"5/200\"). Display-only."
+      }
+    },
+    "required": [
+      "propertyId",
+      "current",
+      "total"
+    ],
+    "description": "An `itemInItems` custom property value carried on a bookmark (e.g. \"10 of 100 pages\")."
+  },
+  "BookmarkRandomSort": {
+    "type": "object",
+    "properties": {
+      "random": {
+        "type": "boolean"
+      },
+      "seed": {
+        "type": "number",
+        "description": "Re-rolled each time the user picks \"Random\" or clicks \"Shuffle again\"."
+      }
+    },
+    "required": [
+      "random",
+      "seed"
+    ],
+    "description": "Shuffles bookmarks in a stable pseudo-random order derived from `seed`."
+  },
+  "BookmarkRelationship": {
+    "type": "object",
+    "properties": {
+      "bookmark": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BookmarkUrlSummary"
+          }
+        ],
+        "description": "The bookmark on the other end of the edge."
+      },
+      "relationshipTypeId": {
+        "type": "string",
+        "description": "Id of the relationship type (Similar, Parent/child, …)."
+      },
+      "relationshipTypeName": {
+        "type": "string",
+        "description": "Display name of the relationship type, denormalized for rendering."
+      },
+      "relationshipTypeBuiltIn": {
+        "type": "boolean",
+        "description": "Whether the relationship type is a seeded built-in, denormalized so the badge can translate the\nname at render (`builtInName`). Optional/absent = treat as not built-in (verbatim name)."
+      },
+      "directional": {
+        "type": "boolean",
+        "description": "Whether the type is directional (parent→child) rather than symmetric."
+      },
+      "role": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/RelationshipRole"
+          }
+        ],
+        "description": "Role of `bookmark` relative to the carrying bookmark."
+      },
+      "label": {
+        "type": "string",
+        "nullable": true,
+        "description": "Optional, more specific free-text label for this edge (e.g. \"sequel\", \"same person\")."
+      }
+    },
+    "required": [
+      "bookmark",
+      "relationshipTypeId",
+      "relationshipTypeName",
+      "directional",
+      "role",
+      "label"
+    ],
+    "description": "A single typed relationship edge as seen from one bookmark, pointing at the other bookmark."
+  },
+  "BookmarkScreenshotSettings": {
+    "type": "object",
+    "properties": {
+      "delayMs": {
+        "type": "number",
+        "nullable": true,
+        "description": "Post-load delay before capture, in milliseconds."
+      },
+      "width": {
+        "type": "number",
+        "nullable": true,
+        "description": "Requested browser viewport width (CSS pixels) before capture."
+      },
+      "height": {
+        "type": "number",
+        "nullable": true,
+        "description": "Requested browser viewport height (CSS pixels) before capture."
+      },
+      "scrollDistance": {
+        "type": "number",
+        "nullable": true,
+        "description": "Distance scrolled down (CSS pixels) after the delay, before capture."
+      }
+    },
+    "required": [
+      "delayMs",
+      "width",
+      "height",
+      "scrollDistance"
+    ],
+    "description": "The Browserless capture settings last used for a bookmark's screenshot. See `Bookmark.screenshotSettings`."
+  },
+  "BookmarkSearch": {
+    "type": "object",
+    "properties": {
+      "tags": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Restrict to bookmarks whose tag is one of these ids (empty/absent = all tags). The server\nexpands each id to its full subtree for inclusion; exclusion (\"exclude\" mode) uses exact\nmatching only (no subtree expansion)."
+      },
+      "tagPresence": {
+        "type": "string",
+        "enum": [
+          "has",
+          "missing",
+          "exclude"
+        ],
+        "description": "Filter bookmarks by tag: \"has\" = has any tag, \"missing\" = no tags, \"exclude\" = does not have the selected tags."
+      },
+      "categories": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Restrict to bookmarks whose category is one of these ids (empty/absent = all categories)."
+      },
+      "categoryPresence": {
+        "type": "string",
+        "enum": [
+          "has",
+          "missing",
+          "exclude"
+        ],
+        "description": "Filter bookmarks by category: \"has\" = has a category, \"missing\" = none, \"exclude\" = does not have the selected categories."
+      },
+      "mediaTypes": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Restrict to bookmarks whose media type is one of these ids (empty/absent = all media types)."
+      },
+      "mediaTypePresence": {
+        "type": "string",
+        "enum": [
+          "has",
+          "missing",
+          "exclude"
+        ],
+        "description": "Filter bookmarks by media type: \"has\" = has a media type, \"missing\" = none, \"exclude\" = does not have the selected media types."
+      },
+      "youtubeChannels": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Restrict to bookmarks whose YouTube channel is one of these ids (empty/absent = all channels)."
+      },
+      "youtubeChannelPresence": {
+        "type": "string",
+        "enum": [
+          "has",
+          "missing",
+          "exclude"
+        ],
+        "description": "Filter bookmarks by YouTube channel: \"has\" = has any, \"missing\" = none, \"exclude\" = does not have the selected channels."
+      },
+      "websites": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Restrict to bookmarks whose website is one of these ids (empty/absent = all websites)."
+      },
+      "websitePresence": {
+        "type": "string",
+        "enum": [
+          "has",
+          "missing",
+          "exclude"
+        ],
+        "description": "Filter bookmarks by website: \"has\" = has any, \"missing\" = none, \"exclude\" = does not have the selected websites."
+      },
+      "relationshipTypes": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Restrict to bookmarks that have a relationship of one of these type ids (empty/absent = all)."
+      },
+      "languageUsageLanguages": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Restrict to bookmarks with a language usage whose language is one of these ids (empty/absent = all)."
+      },
+      "languageUsageLevels": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Restrict to bookmarks with a language usage whose usage level is one of these ids (empty/absent = all)."
+      },
+      "placeTypes": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Restrict to bookmarks with at least one location whose place type is one of these normalized\nslugs (empty/absent = all place types). Matched against `location.placeType` via\n`placeTypeKey` — a bookmark can carry several locations, so this is an \"any match\" filter\nlike tags, not a 1:1 id comparison."
+      },
+      "placeTypePresence": {
+        "type": "string",
+        "enum": [
+          "has",
+          "missing",
+          "exclude"
+        ],
+        "description": "Filter bookmarks by place type: \"has\" = has any location with a place type, \"missing\" = none, \"exclude\" = does not have the selected place types."
+      },
+      "people": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Restrict to bookmarks whose person list overlaps with these ids (empty/absent = all)."
+      },
+      "peoplePresence": {
+        "type": "string",
+        "enum": [
+          "has",
+          "missing",
+          "exclude"
+        ],
+        "description": "Filter bookmarks by person: \"has\" = has any, \"missing\" = none, \"exclude\" = does not have the selected people."
+      },
+      "genreMoods": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Restrict to bookmarks carrying at least one of these Genres & Moods ids (empty/absent = all).\nA bookmark can carry several, so this is an \"any match\" filter like place types, not a 1:1 id\ncomparison."
+      },
+      "genreMoodPresence": {
+        "type": "string",
+        "enum": [
+          "has",
+          "missing",
+          "exclude"
+        ],
+        "description": "Filter bookmarks by Genres & Moods: \"has\" = has any, \"missing\" = none, \"exclude\" = does not have the selected entries."
+      },
+      "taxonomyTerms": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "description": "Restrict to bookmarks carrying at least one of the selected term ids, keyed by **taxonomy id** —\none entry per user-created taxonomy being filtered on (empty/absent = all). Within a taxonomy the\nids are an \"any match\" filter like Genres & Moods; across taxonomies the entries are ANDed, so a\nbookmark must satisfy every filtered taxonomy independently. Matching is **exact** (a parent term\ndoes not imply its children), mirroring the Genres & Moods facet; the `taxonomy` condition leaf is\nwhere per-id subtree cascade is opt-in."
+      },
+      "taxonomyTermPresence": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string",
+          "enum": [
+            "has",
+            "missing",
+            "exclude"
+          ]
+        },
+        "description": "Filter by a taxonomy's terms, keyed by taxonomy id: \"has\" = carries any term from that taxonomy,\n\"missing\" = carries none of its terms, \"exclude\" = does not carry the selected terms. Scoped per\ntaxonomy, so \"missing\" on one taxonomy says nothing about the others."
+      },
+      "num": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "oneOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          }
+        }
+      },
+      "bool": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "boolean"
+        }
+      },
+      "date": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "oneOf": [
+              {
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "type": "string",
+                "nullable": true
+              }
+            ]
+          }
+        },
+        "description": "`[from, to]` date/time range bounds (canonical strings, either `null`) keyed by property id."
+      },
+      "presence": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string",
+          "enum": [
+            "has",
+            "missing",
+            "exclude"
+          ]
+        },
+        "description": "Filter bookmarks by property value presence: \"has\" = has a value, \"missing\" = no value, \"exclude\" = does not have the selected choices values (choices properties only)."
+      },
+      "choices": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "description": "Filter bookmarks by selected choices values keyed by property id. In default (include) mode a bookmark passes if any selected value matches; in \"exclude\" presence mode a bookmark passes if it has none of the selected values."
+      },
+      "sectionsPresence": {
+        "type": "string",
+        "enum": [
+          "has",
+          "missing",
+          "exclude"
+        ],
+        "description": "Filter bookmarks by whether they have any sections entries (\"has\"), none (\"missing\"), or do not have the selected section types (\"exclude\")."
+      },
+      "sectionTypes": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "name",
+            "url",
+            "page",
+            "timestamp"
+          ]
+        },
+        "description": "Filter bookmarks to those with at least one section entry of one of these types (OR semantics). In \"exclude\" sectionsPresence mode, bookmarks must have none of these types."
+      },
+      "mediaSourcePresence": {
+        "type": "string",
+        "enum": [
+          "has",
+          "missing"
+        ],
+        "description": "Filter bookmarks by whether they carry any Plex/Kavita/ISBN/podcast-feed identity (see #1072):\n\"has\" = at least one identity field is set, \"missing\" = none are."
+      },
+      "plexRatingKey": {
+        "type": "string",
+        "description": "Exact-match media-source identity filters — not surfaced as sidebar pickers (there's no\ntaxonomy of values to choose from), only set via the \"N bookmarks share this item\" deep link\non the bookmark detail page. At most one is meaningfully set at a time."
+      },
+      "kavitaSeriesId": {
+        "type": "number"
+      },
+      "isbn": {
+        "type": "string"
+      },
+      "feedUrl": {
+        "type": "string"
+      },
+      "fillableFieldsPresence": {
+        "type": "string",
+        "enum": [
+          "has",
+          "missing",
+          "fillable"
+        ],
+        "description": "Filter bookmarks by whether their website has an extension-fill rule targeting a bookmark field:\n\"fillable\" = has fillable fields at all (`Bookmark.hasAnyFillableField`, filled or not),\n\"has\" = has an *unfilled* fillable field / something left to fill (`Bookmark.hasFillableFields`),\n\"missing\" = nothing left to fill (`!Bookmark.hasFillableFields`). \"has\" keeps its original\nmeaning so existing URLs / saved filters stay valid."
+      },
+      "sort": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/BookmarkFieldSort"
+          },
+          {
+            "$ref": "#/components/schemas/BookmarkRandomSort"
+          }
+        ],
+        "description": "Active sort order (primary + optional secondary dimension, or a random shuffle). Absent = the default `createdAt DESC` order."
+      }
+    },
+    "description": "URL-persisted filter state shared by the search pages (the Bookmarks page and each\ncategory page). `num` holds `[lo, hi]` ranges keyed by number/calculate property id;\n`bool` holds required boolean values keyed by boolean property id. TanStack Router's\ndefault search serializer round-trips these nested objects/arrays. Shared with the\nmiddleware, which evaluates the same shape server-side (`POST /api/bookmarks/search`)."
+  },
+  "BookmarkSearchRequest": {
+    "type": "object",
+    "properties": {
+      "search": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BookmarkSearch"
+          }
+        ],
+        "description": "The shared facet filters; `search.sort` is the *effective* sort (the client resolves its default)."
+      },
+      "q": {
+        "type": "string",
+        "description": "Free-text query, matched against title/names/url/description/section names."
+      },
+      "offset": {
+        "type": "number",
+        "description": "0-based index of the first result to return (default 0)."
+      },
+      "limit": {
+        "type": "number",
+        "description": "Page size (default 25, max 500)."
+      },
+      "scope": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "category",
+                  "mediaType",
+                  "website",
+                  "youtubeChannel",
+                  "import"
+                ]
+              },
+              "id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "id"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "person",
+                  "group"
+                ]
+              },
+              "id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "id"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "genreMood",
+                  "location",
+                  "taxonomyTerm"
+                ]
+              },
+              "id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "id"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "tag"
+                ]
+              },
+              "id": {
+                "type": "string"
+              },
+              "taggedSections": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "kind",
+              "id"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "language"
+                ]
+              },
+              "languageId": {
+                "type": "string"
+              },
+              "usageLevelId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "languageId"
+            ]
+          }
+        ],
+        "description": "The entity-scoped listing's scope (a category/tag/… page); absent on the main Bookmarks page."
+      },
+      "titleSort": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/TitleSortContext"
+          }
+        ],
+        "description": "Title-sort language context — a per-page client preference, so it rides the request."
+      }
+    },
+    "required": [
+      "search"
+    ],
+    "description": "The `POST /api/bookmarks/search` wire contract — shared so the client request builder and the\nmiddleware route/service can't drift. The nested objects are narrowed server-side by\n`validateBookmarkSearch` / `validateBookmarkSearchScope` (the body schema deliberately leaves\nthem free-form; see `routes/bookmarksSchema.ts`)."
+  },
+  "BookmarkSearchResult": {
+    "type": "object",
+    "properties": {
+      "bookmarks": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/Bookmark"
+        },
+        "description": "The requested page, fully hydrated, in sorted order."
+      },
+      "total": {
+        "type": "number",
+        "description": "Total matches before slicing (drives the client pager)."
+      },
+      "numberBounds": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "oneOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          }
+        },
+        "description": "Per-number-property `[min, max]` over the scoped (pre-facet, pre-text) set — the data bounds\nthe filter sidebar's range sliders fall back to when a property has no configured min/max."
+      }
+    },
+    "required": [
+      "bookmarks",
+      "total",
+      "numberBounds"
+    ]
+  },
+  "BookmarkSectionsValue": {
+    "type": "object",
+    "properties": {
+      "propertyId": {
+        "type": "string"
+      },
+      "exhaustive": {
+        "type": "boolean"
+      },
+      "sections": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/SectionEntry"
+        }
+      }
+    },
+    "required": [
+      "propertyId",
+      "exhaustive",
+      "sections"
+    ]
+  },
+  "BookmarkSortDimension": {
+    "type": "object",
+    "properties": {
+      "field": {
+        "type": "string"
+      },
+      "direction": {
+        "$ref": "#/components/schemas/SortDirection"
+      }
+    },
+    "required": [
+      "field",
+      "direction"
+    ],
+    "description": "One sort dimension: a built-in field name or a custom property id, plus its direction."
+  },
+  "BookmarkTag": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "slug": {
+        "type": "string",
+        "description": "URL-friendly identifier derived from the name; unique across all tags."
+      },
+      "name": {
+        "type": "string",
+        "description": "Display name, unique among its siblings."
+      },
+      "parentId": {
+        "type": "string",
+        "nullable": true,
+        "description": "Parent tag id, or `null` for a root-level tag."
+      },
+      "editableOnCard": {
+        "type": "boolean",
+        "description": "When `true`, the tag appears as a quick-toggle checkbox in the bookmark card's \"More\" menu,\nletting users tag/untag bookmarks inline without opening the full edit page."
+      }
+    },
+    "required": [
+      "id",
+      "slug",
+      "name",
+      "parentId"
+    ],
+    "description": "Lightweight tag shape carried on a bookmark (enough to render and group)."
+  },
   "BookmarkTaxonomyTerm": {
     "type": "object",
     "properties": {
       "id": {
         "type": "string"
       },
-      "name": {
-        "type": "string",
-        "description": "Display name, unique among its siblings within the taxonomy."
-      },
       "slug": {
         "type": "string",
         "description": "URL-friendly identifier, unique within the taxonomy."
+      },
+      "name": {
+        "type": "string",
+        "description": "Display name, unique among its siblings within the taxonomy."
       },
       "parentId": {
         "type": "string",
@@ -194,12 +1652,142 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     },
     "required": [
       "id",
-      "name",
       "slug",
+      "name",
       "parentId",
       "taxonomyId"
     ],
     "description": "Lightweight shape carried on a bookmark (or other owner) — enough to render, link, and bucket by taxonomy."
+  },
+  "BookmarkTextValue": {
+    "type": "object",
+    "properties": {
+      "propertyId": {
+        "type": "string"
+      },
+      "value": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "propertyId",
+      "value"
+    ],
+    "description": "A plain text custom property value carried on a bookmark."
+  },
+  "BookmarkUrlDuplicateResult": {
+    "type": "object",
+    "properties": {
+      "exactMatch": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BookmarkUrlSummary"
+          }
+        ],
+        "nullable": true
+      },
+      "pathMatch": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BookmarkUrlSummary"
+          }
+        ],
+        "nullable": true
+      },
+      "identityMatches": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/BookmarkUrlSummary"
+        },
+        "description": "Other bookmarks sharing the same Plex/Kavita/ISBN/podcast-feed identity, if any was checked."
+      }
+    },
+    "required": [
+      "exactMatch",
+      "pathMatch",
+      "identityMatches"
+    ],
+    "description": "Result of checking whether a URL (or its path) collides with an existing bookmark."
+  },
+  "BookmarkUrlSummary": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "url": {
+        "type": "string",
+        "nullable": true
+      },
+      "title": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "url",
+      "title"
+    ],
+    "description": "Minimal bookmark shape for the bulk shortened-link expansion review list."
+  },
+  "BookmarkWebsite": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "domain": {
+        "type": "string",
+        "description": "Normalized host (lower-cased, leading `www.` stripped), e.g. `\"github.com\"`. Unique."
+      },
+      "siteName": {
+        "type": "string",
+        "description": "Human-friendly site name (defaults to the domain on creation; renamable)."
+      },
+      "slug": {
+        "type": "string",
+        "description": "URL-friendly identifier derived from the domain (e.g. `\"github\"` from `\"github.com\"`). Unique."
+      },
+      "imageUrl": {
+        "type": "string",
+        "nullable": true,
+        "description": "Serving URL for the site's favicon (with a `?v=` cache-buster), or `null` when none is stored.\nAuto-captured on first sighting and re-grabbable from the listing. Populated by list/get endpoints."
+      }
+    },
+    "required": [
+      "id",
+      "domain",
+      "siteName",
+      "slug"
+    ],
+    "description": "Lightweight website shape carried on a bookmark."
+  },
+  "BookmarkYouTubeChannel": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "slug": {
+        "type": "string",
+        "description": "URL-friendly identifier derived from the name. Unique."
+      },
+      "imageUrl": {
+        "type": "string",
+        "nullable": true,
+        "description": "Serving URL for the channel's avatar (with a `?v=` cache-buster), or `null` when none is stored.\nAuto-captured on first sighting and re-grabbable from the listing. Populated by list/get endpoints."
+      },
+      "name": {
+        "type": "string",
+        "description": "Human-friendly channel name; renamable."
+      }
+    },
+    "required": [
+      "id",
+      "slug",
+      "name"
+    ],
+    "description": "Lightweight channel shape carried on a bookmark."
   },
   "BooleanPredicate": {
     "oneOf": [
@@ -297,6 +1885,33 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "status"
     ],
     "description": "Per-item outcome of a bulk entity delete (bookmarks or any taxonomy listing)."
+  },
+  "BulkUrlUpdateResult": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "applied",
+          "not-found",
+          "error",
+          "skipped-duplicate",
+          "skipped-unchanged"
+        ]
+      },
+      "message": {
+        "type": "string",
+        "description": "Human-readable detail when the status isn't `applied`."
+      }
+    },
+    "required": [
+      "id",
+      "status"
+    ],
+    "description": "Per-item outcome of a bulk URL rewrite."
   },
   "Category": {
     "type": "object",
@@ -422,6 +2037,34 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "A category's default custom-property values, applied to new bookmarks added to it."
   },
+  "CheckUrlResult": {
+    "type": "object",
+    "properties": {
+      "ok": {
+        "type": "boolean",
+        "description": "Whether the link resolved with an ok (2xx) response."
+      },
+      "status": {
+        "type": "number",
+        "nullable": true,
+        "description": "The HTTP status returned, or `null` when the request never completed (timeout/network error)."
+      },
+      "reason": {
+        "type": "string",
+        "enum": [
+          "timeout",
+          "http_error",
+          "network_error"
+        ],
+        "description": "Why the check failed, present only when `ok` is false."
+      }
+    },
+    "required": [
+      "ok",
+      "status"
+    ],
+    "description": "Result of probing a URL for reachability (`GET /api/check-url`)."
+  },
   "ChoicesItem": {
     "type": "object",
     "properties": {
@@ -492,6 +2135,71 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "Predicate applied to a `choices` custom-property value inside a `property` leaf:\n- `includes` — the bookmark has at least one of the listed values selected.\n- `presence` — whether any value is selected (`has`) or none is selected (`missing`)."
   },
+  "CollectionInsights": {
+    "type": "object",
+    "properties": {
+      "totals": {
+        "$ref": "#/components/schemas/CollectionInsightsTotals"
+      },
+      "addedPerMonth": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/InsightsMonthPoint"
+        },
+        "description": "Exactly 12 months, zero-filled, oldest first."
+      },
+      "byCategory": {
+        "$ref": "#/components/schemas/InsightsBreakdown"
+      },
+      "byMediaType": {
+        "$ref": "#/components/schemas/InsightsBreakdown"
+      },
+      "topWebsites": {
+        "$ref": "#/components/schemas/InsightsBreakdown"
+      },
+      "capturedAt": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "totals",
+      "addedPerMonth",
+      "byCategory",
+      "byMediaType",
+      "topWebsites",
+      "capturedAt"
+    ],
+    "description": "The full `/insights` dashboard snapshot."
+  },
+  "CollectionInsightsTotals": {
+    "type": "object",
+    "properties": {
+      "bookmarks": {
+        "type": "number"
+      },
+      "categories": {
+        "type": "number"
+      },
+      "tags": {
+        "type": "number"
+      },
+      "websites": {
+        "type": "number"
+      },
+      "brokenLinks": {
+        "type": "number",
+        "description": "Bookmarks whose last Link Health check failed (`linkCheckStatus === \"broken\"`)."
+      }
+    },
+    "required": [
+      "bookmarks",
+      "categories",
+      "tags",
+      "websites",
+      "brokenLinks"
+    ],
+    "description": "Headline counts across the whole collection."
+  },
   "ConditionGroup": {
     "type": "object",
     "properties": {
@@ -533,10 +2241,10 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
   "ConditionMatchOperator": {
     "type": "string",
     "enum": [
+      "domain",
       "contains",
       "regex",
-      "starts_with",
-      "domain"
+      "starts_with"
     ],
     "description": "How a `match` leaf's `pattern` is compared to the chosen field:\n- `contains` — field contains the pattern (case-insensitive substring).\n- `starts_with` — field starts with the pattern (case-insensitive).\n- `regex` — pattern is a JavaScript regular expression (case-insensitive); invalid patterns\n  never match.\n- `domain` — the URL's host (leading `www.` stripped) equals the pattern; implies the `url` field."
   },
@@ -586,6 +2294,301 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       }
     ],
     "description": "Any node in a condition tree."
+  },
+  "CreateBookmarkInput": {
+    "type": "object",
+    "properties": {
+      "url": {
+        "type": "string",
+        "nullable": true
+      },
+      "originalUrl": {
+        "type": "string",
+        "nullable": true,
+        "description": "Original URL before cleanup; omit when no cleanup was applied."
+      },
+      "secondaryUrl": {
+        "type": "string",
+        "nullable": true,
+        "description": "Optional second link (\"Download URL\"); a passive scalar, unlike `url`."
+      },
+      "title": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "categoryId": {
+        "type": "string",
+        "description": "Id of the category to assign; omit to fall back to the built-in \"Default\" category."
+      },
+      "tagIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Ids of tags to assign, drawn from the taxonomy."
+      },
+      "genreMoodIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Ids of Genres & Moods entries to assign, drawn from the taxonomy."
+      },
+      "languageUsages": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/UpdateLanguageUsageEntry"
+        },
+        "description": "Availability-kind language usages to attach at create time (e.g. an auto-detected \"Primary\nLanguage\" association) — inserted in the same create transaction, mirroring `genreMoodIds`."
+      },
+      "names": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/UpdateEntityNameEntry"
+        },
+        "description": "Multilingual names to attach at create time — set right after the create transaction, mirroring `languageUsages`."
+      },
+      "siteLanguageCode": {
+        "type": "string",
+        "nullable": true,
+        "description": "Site's detected content language (ISO-639-1, from `ScanResult.languageCode`) — the Han-only\ntiebreaker used to label the primary `entity_names` row on create, ahead of the global\n`hanScriptLanguage` default. Only consulted when `names` is empty; ignored on update."
+      },
+      "locationIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Ids of locations to assign, drawn from the Locations taxonomy."
+      },
+      "locationRelationByLocationId": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string",
+          "nullable": true
+        },
+        "description": "The Location Relation to attach per assigned location — a map of `locationId → locationRelationId`\n(or `null` to clear). Only keys present in `locationIds` are applied; a missing key leaves that\nedge's relation unset. Order-independent; qualifies each `(bookmark, location)` edge."
+      },
+      "blacklistedTagIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Tag IDs to exclude from autofill auto-apply on this bookmark."
+      },
+      "blacklistedLocationIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Location IDs to exclude from autofill auto-apply on this bookmark."
+      },
+      "personIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Ids of people (individual creators) to credit for this item."
+      },
+      "groupIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Ids of groups (group creators) to credit for this item. Replaces the full set."
+      },
+      "numberValues": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/BookmarkNumberValue"
+        },
+        "description": "Number custom property values to assign (calculate results are computed server-side)."
+      },
+      "booleanValues": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/BookmarkBooleanValue"
+        },
+        "description": "Boolean custom property values to assign."
+      },
+      "dateTimeValues": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/BookmarkDateTimeValue"
+        },
+        "description": "Date/time custom property values to assign."
+      },
+      "choicesValues": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/BookmarkChoicesValue"
+        },
+        "description": "Choices custom property values to assign."
+      },
+      "progressValues": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/BookmarkProgressValue"
+        },
+        "description": "Item-in-items custom property values to assign."
+      },
+      "sectionsValues": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/BookmarkSectionsValue"
+        },
+        "description": "Sections custom property values to assign."
+      },
+      "textValues": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/BookmarkTextValue"
+        },
+        "description": "Plain text custom property values to assign."
+      },
+      "priority": {
+        "type": "number",
+        "description": "Homepage ordering weight; higher values appear first."
+      },
+      "websiteSiteName": {
+        "type": "string",
+        "description": "Friendly name for the website when it doesn't exist yet; ignored for existing sites."
+      },
+      "mediaTypeId": {
+        "type": "string",
+        "nullable": true,
+        "description": "Id of the media type to assign, or `null` to clear it. Omit to leave unchanged."
+      },
+      "youtubeChannel": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/YouTubeChannelHint"
+          }
+        ],
+        "nullable": true,
+        "description": "Channel hint for a YouTube video, used to auto-create/link its channel. When omitted for a\nrecognized YouTube URL, the server resolves it from the video's metadata."
+      },
+      "youtubeChannelId": {
+        "type": "string",
+        "nullable": true,
+        "description": "Id of an existing YouTube channel to manually associate with this bookmark, or `null` to\nclear it. Omit to leave unchanged. Takes precedence over an auto-detected `youtubeChannel`\nhint when both are given."
+      },
+      "newsletterId": {
+        "type": "string",
+        "nullable": true,
+        "description": "Id of the newsletter (publication) this bookmark belongs to, or `null`."
+      },
+      "importId": {
+        "type": "string",
+        "nullable": true,
+        "description": "Id of the import event this bookmark was created from, or `null`."
+      },
+      "kavitaSeriesId": {
+        "type": "number",
+        "nullable": true,
+        "description": "Id of the Kavita series to link, or `null` to unlink. Omit to leave unchanged."
+      },
+      "kavitaLibraryId": {
+        "type": "number",
+        "nullable": true,
+        "description": "Id of the Kavita library containing the linked series, or `null` to clear. Omit to leave unchanged."
+      },
+      "kavitaSeriesName": {
+        "type": "string",
+        "nullable": true,
+        "description": "Display name of the linked Kavita series, or `null` to clear. Omit to leave unchanged."
+      },
+      "plexRatingKey": {
+        "type": "string",
+        "nullable": true,
+        "description": "`ratingKey` of the Plex item to link, or `null` to unlink. Omit to leave unchanged."
+      },
+      "plexItemType": {
+        "type": "string",
+        "nullable": true,
+        "description": "Plex item type of the linked item, or `null` to clear. Omit to leave unchanged."
+      },
+      "plexItemTitle": {
+        "type": "string",
+        "nullable": true,
+        "description": "Display title of the linked Plex item, or `null` to clear. Omit to leave unchanged."
+      },
+      "isbn": {
+        "type": "string",
+        "nullable": true,
+        "description": "ISBN/ASIN of this item, or `null` to clear. Omit to leave unchanged."
+      },
+      "year": {
+        "type": "number",
+        "nullable": true,
+        "description": "Publication/release year, or `null` to clear. Omit to leave unchanged."
+      },
+      "wikidataId": {
+        "type": "string",
+        "nullable": true,
+        "description": "Wikidata QID, or `null` to clear. Omit to leave unchanged."
+      },
+      "wikipediaLinkEn": {
+        "type": "string",
+        "nullable": true,
+        "description": "English Wikipedia article link, or `null` to clear. Omit to leave unchanged."
+      },
+      "wikipediaLinkLocal": {
+        "type": "string",
+        "nullable": true,
+        "description": "Local-language Wikipedia article link, or `null` to clear. Omit to leave unchanged."
+      },
+      "feedUrl": {
+        "type": "string",
+        "nullable": true,
+        "description": "Podcast RSS/XML feed URL, or `null` to clear. Omit to leave unchanged."
+      },
+      "itunesId": {
+        "type": "number",
+        "nullable": true,
+        "description": "Apple Podcasts (iTunes) numeric id, or `null` to clear. Omit to leave unchanged."
+      },
+      "itunesUrl": {
+        "type": "string",
+        "nullable": true,
+        "description": "Apple Podcasts (iTunes) page URL, or `null` to clear. Omit to leave unchanged."
+      },
+      "spotifyUrl": {
+        "type": "string",
+        "nullable": true,
+        "description": "Spotify page URL, or `null` to clear. Omit to leave unchanged."
+      },
+      "pocketCastsUuid": {
+        "type": "string",
+        "nullable": true,
+        "description": "Pocket Casts podcast UUID, or `null` to clear. Omit to leave unchanged."
+      },
+      "pocketCastsUrl": {
+        "type": "string",
+        "nullable": true,
+        "description": "Pocket Casts page URL, or `null` to clear. Omit to leave unchanged."
+      },
+      "defaultLinkProvider": {
+        "type": "string",
+        "nullable": true,
+        "description": "Default listening-service link provider, or `null` to clear. Omit to leave unchanged."
+      },
+      "imageDisplayPreference": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "image",
+          "screenshot"
+        ],
+        "description": "Which of `image`/`screenshot` the cover should display. Omit to leave unchanged."
+      }
+    },
+    "required": [
+      "title"
+    ],
+    "description": "Payload for creating a bookmark."
   },
   "CreateGroupInput": {
     "type": "object",
@@ -818,10 +2821,10 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
         "enum": [
           "number",
           "boolean",
+          "image",
           "calculate",
           "datetime",
           "ratingScale",
-          "image",
           "file",
           "choices",
           "itemInItems",
@@ -1256,6 +3259,100 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "Predicate applied to a `datetime` custom-property value inside a `property` leaf. Bounds are the\nvalue's canonical string encoding (`\"YYYY-MM-DD\"` / `\"HH:MM\"` / `\"YYYY-MM-DDTHH:MM\"`); `range`\ncompares them lexicographically, which is correct for those encodings. Both bounds are inclusive\nand either may be `null` (open-ended)."
   },
+  "DuplicateGroup": {
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "same-url",
+          "same-page",
+          "shared-identity",
+          "same-title"
+        ]
+      },
+      "key": {
+        "type": "string",
+        "description": "Stable grouping key (page key / identity value / normalized title) — usable as a list key."
+      },
+      "identityField": {
+        "type": "string",
+        "enum": [
+          "kavitaSeriesId",
+          "plexRatingKey",
+          "isbn",
+          "feedUrl"
+        ],
+        "description": "Which identity column matched; set only on `shared-identity` groups."
+      },
+      "members": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/DuplicateGroupMember"
+        },
+        "description": "Sorted `createdAt` ascending, so the oldest member is the natural default survivor."
+      }
+    },
+    "required": [
+      "kind",
+      "key",
+      "members"
+    ],
+    "description": "A set of bookmarks the scan considers duplicates of one another."
+  },
+  "DuplicateGroupMember": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "url": {
+        "type": "string",
+        "nullable": true
+      },
+      "title": {
+        "type": "string"
+      },
+      "createdAt": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "url",
+      "title",
+      "createdAt"
+    ],
+    "description": "A member of a duplicate group, as listed by the scan."
+  },
+  "DuplicateScanResult": {
+    "type": "object",
+    "properties": {
+      "groups": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/DuplicateGroup"
+        },
+        "description": "High-confidence groups: `same-url`, `same-page`, and `shared-identity`."
+      },
+      "possibleGroups": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/DuplicateGroup"
+        },
+        "description": "The lower-confidence `same-title` tier, listed separately as \"possible duplicates\"."
+      },
+      "scannedCount": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "groups",
+      "possibleGroups",
+      "scannedCount"
+    ],
+    "description": "Response of `GET /api/duplicates`."
+  },
   "EntityLayout": {
     "type": "object",
     "properties": {
@@ -1399,6 +3496,220 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "How a `taxonomyDirect` rule resolves *which* taxonomy entity to update from the current page.\n- `\"url\"` — the server auto-matches the entity from the tab URL. Valid only for `website` (by\n  `domain`) and `youtubeChannel` (by `channelKey`) — the two URL-matchable associations. The matched\n  entity arrives in `ExtensionFillContext.associatedTerms` for the popup to diff.\n- `\"match\"` — the engine scrapes an identifier/name off the page via `select` (its own\n  `FillExtract`); the popup then match-or-creates the entity against the association's REST\n  list. Use this for entities with no URL-matchable key (e.g. a person/group on an arbitrary page)."
   },
+  "ExtensionFillContext": {
+    "type": "object",
+    "properties": {
+      "mode": {
+        "type": "string",
+        "enum": [
+          "bookmark",
+          "taxonomy",
+          "inbox",
+          "unknown"
+        ]
+      },
+      "bookmark": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Bookmark"
+          }
+        ],
+        "description": "Present iff `mode === \"bookmark\"`."
+      },
+      "inboxItemId": {
+        "type": "string",
+        "description": "The pending import-item id backing this URL's Inbox entry. Present iff `mode === \"inbox\"`, so\nthe popup can promote it to a bookmark via `POST /api/imports/items/:id/approve` (the\n\"Move to Bookmarks\" affordance) without re-querying the Inbox."
+      },
+      "website": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string",
+            "description": "The website's slug — lets the popup deep-link to its Extension Fill editor tab."
+          },
+          "siteName": {
+            "type": "string"
+          },
+          "extensionFillRules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WebsiteExtensionFillRule"
+            }
+          },
+          "extensionFillRuleGroups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExtensionFillRuleGroup"
+            },
+            "description": "Groups over the site's rules, so the popup can render grouped rows under collapsible headers."
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "siteName",
+          "extensionFillRules"
+        ]
+      },
+      "properties": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CustomProperty"
+        },
+        "description": "Custom properties referenced by the website's rules (both `customProperty` and `sections`\ntargets); file/image-typed properties excluded."
+      },
+      "taxonomies": {
+        "type": "object",
+        "properties": {
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExtensionFillTaxonomyOption"
+            }
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExtensionFillTaxonomyOption"
+            }
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExtensionFillTaxonomyOption"
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExtensionFillTaxonomyOption"
+            }
+          }
+        },
+        "description": "Compact `{id, name}` lists, only for taxonomies referenced by the website's rules."
+      },
+      "associatedTerms": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaxonomyEntityTermRef"
+            }
+          },
+          "mediaType": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaxonomyEntityTermRef"
+            }
+          },
+          "website": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaxonomyEntityTermRef"
+            }
+          },
+          "youtubeChannel": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaxonomyEntityTermRef"
+            }
+          },
+          "newsletter": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaxonomyEntityTermRef"
+            }
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaxonomyEntityTermRef"
+            }
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaxonomyEntityTermRef"
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaxonomyEntityTermRef"
+            }
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaxonomyEntityTermRef"
+            }
+          }
+        },
+        "description": "The terms available to update for each referenced `association`, each carrying the current values\nof the writable fields — so the popup can show current → extracted, auto-target a single term (or\nlet the user pick among several), and upsert a social link without wiping the term's other\nplatforms. Populated from two sources: a `taxonomyEntity` rule's bookmark-linked terms\n(`mode === \"bookmark\"`), and a `taxonomyDirect` rule's URL-resolved entity (`mode === \"taxonomy\"`,\nor folded into a bookmark visit) — see `services/extensionFill.ts`. `taxonomyDirect` `match`-mode\nassociations are absent (resolved in-browser)."
+      },
+      "relationOptions": {
+        "type": "object",
+        "properties": {
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExtensionFillTaxonomyOption"
+            }
+          },
+          "websites": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExtensionFillTaxonomyOption"
+            }
+          },
+          "youtubeChannels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExtensionFillTaxonomyOption"
+            }
+          }
+        },
+        "description": "Compact `{id, name}` option lists for the related taxonomies referenced by a `relation:<key>`\ntarget, so the popup can match an extracted name to an id (websites' `name` is the site name).\nOnly referenced relations are populated."
+      },
+      "languages": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "isoCode": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "isoCode"
+          ]
+        },
+        "description": "All languages (for match-or-create by `isoCode`), present when any `language` target is\nconfigured. Paired with `primaryLanguageLevelId`."
+      },
+      "primaryLanguageLevelId": {
+        "type": "string",
+        "nullable": true,
+        "description": "The availability-kind \"Primary Language\" usage-level id used by a `language` target, or `null`\nwhen no such level exists (the popup then renders those rows disabled with a clear reason).\nPresent when any `language` target is configured."
+      }
+    },
+    "required": [
+      "mode"
+    ],
+    "description": "Response of `GET /api/extension/fill-context` — tells the browser extension popup whether the\ncurrent tab's URL is an existing bookmark it can offer to fill from the live page, is a taxonomy\nentity's source page it can offer to fill (`taxonomyDirect` rules, no bookmark), is already pending\nin the Inbox, or hasn't been seen. `website`/`properties`/`taxonomies` are populated only when\n`mode === \"bookmark\"` (or `\"taxonomy\"`) and the matched website has configured extension fill rules."
+  },
   "ExtensionFillOverrides": {
     "type": "object",
     "properties": {
@@ -1410,9 +3721,9 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
         "enum": [
           "image",
           "sections",
+          "taxonomy",
           "field",
           "customProperty",
-          "taxonomy",
           "taxonomyEntity",
           "taxonomyDirect"
         ]
@@ -1444,8 +3755,8 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
         "enum": [
           "people",
           "groups",
-          "locations",
-          "tags"
+          "tags",
+          "locations"
         ]
       },
       "image.setMain": {
@@ -1455,14 +3766,14 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
         "type": "string",
         "enum": [
           "category",
+          "mediaType",
           "website",
+          "youtubeChannel",
           "newsletter",
           "people",
           "groups",
-          "locations",
           "tags",
-          "mediaType",
-          "youtubeChannel"
+          "locations"
         ]
       },
       "taxonomyEntity.field": {
@@ -1498,14 +3809,14 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
         "type": "string",
         "enum": [
           "category",
+          "mediaType",
           "website",
+          "youtubeChannel",
           "newsletter",
           "people",
           "groups",
-          "locations",
           "tags",
-          "mediaType",
-          "youtubeChannel"
+          "locations"
         ]
       },
       "taxonomyDirect.resolve": {
@@ -1547,8 +3858,8 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "taxonomyDirect.field": {
         "type": "string",
         "enum": [
-          "name",
           "image",
+          "name",
           "description",
           "year",
           "socialLink"
@@ -1617,6 +3928,183 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "overrides"
     ],
     "description": "One group of a website's fill rules. `parentId` nests a group under one parent (max depth 2 —\nenforced client-side); a rule in an inner group inherits both tiers' overrides. Group display order\nis the array position (no `sortOrder`); rule order within a group is the rules-array order."
+  },
+  "ExtensionFillTaxonomyOption": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "name"
+    ],
+    "description": "Compact option shown in the popup's taxonomy match list."
+  },
+  "FetchIsbnMetadataResult": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string",
+        "nullable": true,
+        "description": "Book title, or `null` when not found."
+      },
+      "description": {
+        "type": "string",
+        "nullable": true,
+        "description": "Book description/synopsis, or `null` when unavailable."
+      },
+      "coverUrl": {
+        "type": "string",
+        "nullable": true,
+        "description": "URL of the book's cover image (large preferred), or `null` when unavailable."
+      },
+      "authors": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Author names for the book."
+      },
+      "year": {
+        "type": "string",
+        "nullable": true,
+        "description": "Publication year string (e.g. `\"1979\"`), or `null` when unavailable."
+      },
+      "openLibraryUrl": {
+        "type": "string",
+        "nullable": true,
+        "description": "Canonical Open Library URL for this book, or `null` when unavailable."
+      },
+      "language": {
+        "type": "string",
+        "nullable": true,
+        "description": "Detected book language, normalized to an ISO 639-1 code where known (e.g. `\"en\"`), or `null`\nwhen unavailable. From Open Library's `languages` (MARC codes) or Google Books' `language`\n(already ISO 639-1). A raw code, not yet matched to a `Language` row."
+      },
+      "kavitaSeriesId": {
+        "type": "number",
+        "nullable": true,
+        "description": "Set only when this result came from the operator's Kavita library fallback: the matched\nseries' id, needed to fetch the cover through the authenticated Kavita API (`coverUrl` is a\nmiddleware-relative proxy path for that case, not a directly downloadable URL)."
+      }
+    },
+    "required": [
+      "title",
+      "description",
+      "coverUrl",
+      "authors",
+      "year",
+      "openLibraryUrl",
+      "language"
+    ],
+    "description": "Result of fetching book metadata for an ISBN/ASIN from Open Library (`GET /api/fetch-isbn-metadata`)."
+  },
+  "FetchMetadataResult": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string",
+        "nullable": true,
+        "description": "Cleaned page/video title, or `null` when none could be read."
+      },
+      "description": {
+        "type": "string",
+        "nullable": true,
+        "description": "Video description scraped from the watch page (YouTube only), or `null`."
+      },
+      "isYouTube": {
+        "type": "boolean",
+        "description": "Whether the URL was recognized as a YouTube video."
+      },
+      "channel": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "nullable": true
+          },
+          "key": {
+            "type": "string",
+            "nullable": true
+          },
+          "selfIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "url",
+          "key",
+          "selfIds"
+        ],
+        "nullable": true,
+        "description": "The video's channel (YouTube only), or `null`. `key` is the stable id used to link/create it."
+      },
+      "durationSeconds": {
+        "type": "number",
+        "nullable": true,
+        "description": "The video's length in whole seconds (YouTube only), or `null`."
+      },
+      "datePosted": {
+        "type": "string",
+        "nullable": true,
+        "description": "ISO-8601 publish date (\"YYYY-MM-DD\"), from the YouTube watch page or an oEmbed provider, or `null`."
+      },
+      "thumbnailUrl": {
+        "type": "string",
+        "nullable": true,
+        "description": "A preview/thumbnail image URL (YouTube or an oEmbed provider), or `null`. The first of `imageCandidates` when present."
+      },
+      "imageCandidates": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ImageCandidate"
+        },
+        "description": "All candidate images discovered on the page (carousel/article images), public + non-blacklisted. May be empty."
+      },
+      "authorNames": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "nullable": true,
+        "description": "Person name(s) parsed from page metadata (non-YouTube only), or `null` when none were found."
+      },
+      "languageCode": {
+        "type": "string",
+        "nullable": true,
+        "description": "Detected content language, normalized to an ISO 639-1 code where known, or `null`. Read from\n`og:locale`/`<html lang>` (generic pages) or the YouTube Data API's\n`defaultAudioLanguage`/`defaultLanguage` (YouTube)."
+      },
+      "diagnostics": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Human-readable reasons a YouTube field could not be resolved (e.g. the watch-page fetch failed\nor a value was absent/unparseable). Present and non-empty only when something went wrong;\nsurfaced so a partial result still explains itself instead of returning a silent `null`."
+      }
+    },
+    "required": [
+      "title",
+      "description",
+      "isYouTube",
+      "channel",
+      "durationSeconds",
+      "datePosted",
+      "thumbnailUrl",
+      "imageCandidates",
+      "authorNames",
+      "languageCode"
+    ],
+    "description": "Result of fetching metadata for a bookmark URL (`GET /api/fetch-metadata`). Always carries the\npage title; for recognized YouTube video URLs it also carries the channel, duration, and\nthumbnail pulled from YouTube's public oEmbed + watch page."
   },
   "FilePredicate": {
     "type": "object",
@@ -2001,8 +4489,8 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
             "enum": [
               "people",
               "groups",
-              "locations",
-              "tags"
+              "tags",
+              "locations"
             ]
           }
         },
@@ -2041,14 +4529,14 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
             "type": "string",
             "enum": [
               "category",
+              "mediaType",
               "website",
+              "youtubeChannel",
               "newsletter",
               "people",
               "groups",
-              "locations",
               "tags",
-              "mediaType",
-              "youtubeChannel"
+              "locations"
             ]
           },
           "field": {
@@ -2090,14 +4578,14 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
             "type": "string",
             "enum": [
               "category",
+              "mediaType",
               "website",
+              "youtubeChannel",
               "newsletter",
               "people",
               "groups",
-              "locations",
               "tags",
-              "mediaType",
-              "youtubeChannel"
+              "locations"
             ]
           },
           "resolve": {
@@ -2711,6 +5199,41 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "A Group Type — a flat taxonomy classifying groups (e.g. Company, Creator Collaborative,\nPodcast Multi-Host, Doujin Circle). A group may belong to one group type via a nullable FK."
   },
+  "ImageCandidate": {
+    "type": "object",
+    "properties": {
+      "url": {
+        "type": "string",
+        "description": "Absolute http(s) URL of the candidate image."
+      },
+      "width": {
+        "type": "number",
+        "nullable": true,
+        "description": "Pixel width when the source advertised it (oEmbed/JSON-LD/`<img>` attrs), else `null`."
+      },
+      "height": {
+        "type": "number",
+        "nullable": true,
+        "description": "Pixel height when the source advertised it, else `null`."
+      },
+      "source": {
+        "type": "string",
+        "enum": [
+          "icon",
+          "instagram",
+          "og",
+          "twitter",
+          "article"
+        ],
+        "description": "Where the candidate came from — used only to order/label candidates, not stored on the image."
+      }
+    },
+    "required": [
+      "url",
+      "source"
+    ],
+    "description": "A single candidate image discovered while scanning a page, before any bytes are fetched. The scan\nreturns several of these so the Add Bookmark form can let the user pick which to keep. `url` is an\nabsolute, public (SSRF-checked), non-blacklisted http(s) URL."
+  },
   "ImportSource": {
     "type": "string",
     "enum": [
@@ -2783,6 +5306,9 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "statusCounts": {
         "type": "object",
         "properties": {
+          "blocked": {
+            "type": "number"
+          },
           "error": {
             "type": "number"
           },
@@ -2797,18 +5323,15 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
           },
           "duplicate": {
             "type": "number"
-          },
-          "blocked": {
-            "type": "number"
           }
         },
         "required": [
+          "blocked",
           "error",
           "pending",
           "approved",
           "rejected",
-          "duplicate",
-          "blocked"
+          "duplicate"
         ],
         "description": "Items by status."
       },
@@ -2861,6 +5384,125 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "pendingUrls"
     ],
     "description": "Per-status counts for an import, used by the list views (no items)."
+  },
+  "InsightsBreakdown": {
+    "type": "object",
+    "properties": {
+      "slices": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/InsightsSlice"
+        },
+        "description": "Top N groups, descending by count (name tie-break for determinism)."
+      },
+      "otherCount": {
+        "type": "number",
+        "description": "Bookmarks in groups beyond the top N."
+      },
+      "noneCount": {
+        "type": "number",
+        "description": "Bookmarks with no value for the FK (plus, defensively, values that no longer resolve)."
+      }
+    },
+    "required": [
+      "slices",
+      "otherCount",
+      "noneCount"
+    ],
+    "description": "A top-N breakdown of bookmarks over one FK, with the tail and the unset rows summed."
+  },
+  "InsightsMonthPoint": {
+    "type": "object",
+    "properties": {
+      "month": {
+        "type": "string"
+      },
+      "count": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "month",
+      "count"
+    ],
+    "description": "One month's bookmark-creation count; `month` is a UTC `\"YYYY-MM\"` key."
+  },
+  "InsightsSlice": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "slug": {
+        "type": "string",
+        "nullable": true,
+        "description": "URL slug of the group's own entity page, so the client can deep-link the row. `null` for a row\nwhose entity has no slug yet (the columns are nullable and backfilled at boot) — such a row\nrenders as plain text rather than a link."
+      },
+      "count": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "slug",
+      "count"
+    ],
+    "description": "One named group in a breakdown (a category / media type / website) with its bookmark count."
+  },
+  "InstagramReelArchive": {
+    "type": "object",
+    "properties": {
+      "url": {
+        "type": "string",
+        "description": "Serving URL on the API, e.g. `/api/bookmarks/<id>/reel-archive?v=<version>`."
+      },
+      "contentType": {
+        "type": "string",
+        "description": "MIME type of the stored video, e.g. `video/mp4`."
+      },
+      "byteSize": {
+        "type": "number",
+        "description": "Size of the stored video in bytes."
+      },
+      "width": {
+        "type": "number",
+        "nullable": true,
+        "description": "Pixel width of the video, or `null` when not determined."
+      },
+      "height": {
+        "type": "number",
+        "nullable": true,
+        "description": "Pixel height of the video, or `null` when not determined."
+      },
+      "durationSeconds": {
+        "type": "number",
+        "nullable": true,
+        "description": "Duration in seconds, or `null` when not determined."
+      },
+      "sourceUrl": {
+        "type": "string",
+        "description": "The Instagram URL the video was captured from."
+      },
+      "createdAt": {
+        "type": "string",
+        "description": "ISO-8601 timestamp the archive was captured."
+      }
+    },
+    "required": [
+      "url",
+      "contentType",
+      "byteSize",
+      "width",
+      "height",
+      "durationSeconds",
+      "sourceUrl",
+      "createdAt"
+    ],
+    "description": "A self-contained archive of an Instagram reel's video, captured on demand and stored in the app's\nown object storage so it survives the reel later being deleted from Instagram. At most one per\nbookmark. `url` points at the API serving endpoint (it embeds a `?v=` version param so a re-archive\nbusts the browser cache), which supports HTTP Range requests for `<video>` seeking."
   },
   "ItemInItemsMediaTypeTexts": {
     "type": "object",
@@ -3240,13 +5882,37 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       {
         "type": "string",
         "enum": [
+          "website"
+        ]
+      },
+      {
+        "type": "string",
+        "enum": [
+          "person"
+        ]
+      },
+      {
+        "type": "string",
+        "enum": [
+          "group"
+        ]
+      },
+      {
+        "type": "string",
+        "enum": [
+          "location"
+        ]
+      },
+      {
+        "type": "string",
+        "enum": [
           "tag"
         ]
       },
       {
         "type": "string",
         "enum": [
-          "website"
+          "language"
         ]
       },
       {
@@ -3259,18 +5925,6 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
         "type": "string",
         "enum": [
           "genre-mood"
-        ]
-      },
-      {
-        "type": "string",
-        "enum": [
-          "language"
-        ]
-      },
-      {
-        "type": "string",
-        "enum": [
-          "location"
         ]
       },
       {
@@ -3295,18 +5949,6 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
         "type": "string",
         "enum": [
           "newsletter"
-        ]
-      },
-      {
-        "type": "string",
-        "enum": [
-          "person"
-        ]
-      },
-      {
-        "type": "string",
-        "enum": [
-          "group"
         ]
       },
       {
@@ -4017,10 +6659,10 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "id": {
         "type": "string"
       },
-      "name": {
+      "slug": {
         "type": "string"
       },
-      "slug": {
+      "name": {
         "type": "string"
       },
       "sortOrder": {
@@ -4029,8 +6671,8 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     },
     "required": [
       "id",
-      "name",
       "slug",
+      "name",
       "sortOrder"
     ],
     "description": "A relation a location's bookmarks express toward it, with its sort weight — derived server-side from\nthe distinct `bookmark_locations.location_relation_id` values across the location's own bookmarks.\nUsed to group/sort the Locations listing by \"Location Relation\"."
@@ -4255,6 +6897,124 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "A media type with its children populated — used to render the taxonomy tree."
   },
+  "MergeBookmarksInput": {
+    "type": "object",
+    "properties": {
+      "survivorId": {
+        "type": "string"
+      },
+      "loserIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "fieldChoices": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "originalUrl": {
+            "type": "string"
+          },
+          "secondaryUrl": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "string"
+          },
+          "imageDisplayPreference": {
+            "type": "string"
+          },
+          "categoryId": {
+            "type": "string"
+          },
+          "websiteId": {
+            "type": "string"
+          },
+          "mediaTypeId": {
+            "type": "string"
+          },
+          "youtubeChannelId": {
+            "type": "string"
+          },
+          "newsletterId": {
+            "type": "string"
+          },
+          "importId": {
+            "type": "string"
+          },
+          "kavitaSeriesId": {
+            "type": "string"
+          },
+          "kavitaLibraryId": {
+            "type": "string"
+          },
+          "kavitaSeriesName": {
+            "type": "string"
+          },
+          "plexRatingKey": {
+            "type": "string"
+          },
+          "plexItemType": {
+            "type": "string"
+          },
+          "plexItemTitle": {
+            "type": "string"
+          },
+          "isbn": {
+            "type": "string"
+          },
+          "year": {
+            "type": "string"
+          },
+          "wikidataId": {
+            "type": "string"
+          },
+          "wikipediaLinkEn": {
+            "type": "string"
+          },
+          "wikipediaLinkLocal": {
+            "type": "string"
+          },
+          "feedUrl": {
+            "type": "string"
+          },
+          "itunesId": {
+            "type": "string"
+          },
+          "itunesUrl": {
+            "type": "string"
+          },
+          "spotifyUrl": {
+            "type": "string"
+          },
+          "pocketCastsUuid": {
+            "type": "string"
+          },
+          "pocketCastsUrl": {
+            "type": "string"
+          },
+          "defaultLinkProvider": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "required": [
+      "survivorId",
+      "loserIds",
+      "fieldChoices"
+    ],
+    "description": "Body of `POST /api/duplicates/merge`. `fieldChoices` maps a field to the *member bookmark id*\nwhose stored value wins — the server re-reads the authoritative value from that row, so a merge\nis always a pick, never an arbitrary edit. An omitted field keeps the survivor's own value.\nAssociations (tags, people, images, property values, …) are unioned automatically."
+  },
   "Newsletter": {
     "type": "object",
     "properties": {
@@ -4323,12 +7083,12 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "id": {
         "type": "string"
       },
-      "name": {
-        "type": "string"
-      },
       "slug": {
         "type": "string",
         "description": "URL-friendly identifier derived from the name (e.g. `\"recipes\"`); unique across categories."
+      },
+      "name": {
+        "type": "string"
       },
       "icon": {
         "type": "string",
@@ -4338,8 +7098,8 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     },
     "required": [
       "id",
-      "name",
       "slug",
+      "name",
       "icon"
     ],
     "description": "Lightweight category shape embedded on a newsletter."
@@ -4579,6 +7339,20 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "createdAt",
       "locationCount"
     ]
+  },
+  "PreferredLanguage": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "nullable": true
+      },
+      "isoCode": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "description": "A language reference to prefer, matched by row id and/or ISO 639-1 code."
   },
   "PropertyCondition": {
     "type": "object",
@@ -4827,6 +7601,15 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "A website flagged for redirect resolution failure, with its associated bookmarks."
   },
+  "RelationshipRole": {
+    "type": "string",
+    "enum": [
+      "parent",
+      "child",
+      "related"
+    ],
+    "description": "The role of the *other* bookmark in a relationship, relative to the bookmark carrying it:\n- `parent` / `child` — for `directional` types (e.g. Parent/child), naming the other end.\n- `related` — for symmetric types (Similar, Opposite), where neither end is privileged."
+  },
   "RelationshipType": {
     "type": "object",
     "properties": {
@@ -4913,6 +7696,879 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "relationshipTypeIds"
     ],
     "description": "Leaf: the bookmark participates in a relationship whose type is one of `relationshipTypeIds`\n(regardless of direction or the other bookmark). An empty list never matches."
+  },
+  "ResolveUrlResult": {
+    "type": "object",
+    "properties": {
+      "finalUrl": {
+        "type": "string",
+        "description": "The resolved destination URL, or the original when no redirect was followed (or on failure)."
+      },
+      "redirected": {
+        "type": "boolean",
+        "description": "Whether at least one redirect hop was followed to reach `finalUrl`."
+      },
+      "resolveError": {
+        "type": "string",
+        "description": "A user-facing message describing why the redirect chain couldn't be followed, present only\nwhen resolution failed. `finalUrl` is still the original URL in this case."
+      }
+    },
+    "required": [
+      "finalUrl",
+      "redirected"
+    ],
+    "description": "Result of following a URL's redirect chain to its final destination (`GET /api/resolve-url`)."
+  },
+  "ScanCacheStats": {
+    "type": "object",
+    "properties": {
+      "entries": {
+        "type": "number",
+        "description": "Non-expired entries currently cached."
+      },
+      "maxEntries": {
+        "type": "number",
+        "description": "Hard cap on cached entries."
+      },
+      "ttlMs": {
+        "type": "number",
+        "description": "How long a cached scan stays fresh, in milliseconds."
+      }
+    },
+    "required": [
+      "entries",
+      "maxEntries",
+      "ttlMs"
+    ],
+    "description": "Live scan-cache stats (from the middleware's short-TTL in-memory scan cache)."
+  },
+  "ScanPipelineBranchSet": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "description": "Stable id, e.g. \"metadata-branch\"."
+      },
+      "chooser": {
+        "type": "string",
+        "description": "The condition that picks the branch, e.g. \"URL is a YouTube video watch page\"."
+      },
+      "branches": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            },
+            "stages": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/ScanPipelineStage"
+              }
+            }
+          },
+          "required": [
+            "id",
+            "label",
+            "stages"
+          ]
+        }
+      }
+    },
+    "required": [
+      "id",
+      "chooser",
+      "branches"
+    ],
+    "description": "Either/or alternatives filling one slot (the YouTube vs generic metadata branch)."
+  },
+  "ScanPipelineDescription": {
+    "type": "object",
+    "properties": {
+      "pipelineId": {
+        "type": "string",
+        "enum": [
+          "scan"
+        ]
+      },
+      "version": {
+        "type": "number",
+        "description": "Bump when the descriptor's structure or any stable id changes (future stored rules key off ids)."
+      },
+      "endpoint": {
+        "type": "string",
+        "description": "The endpoint this description documents, e.g. \"GET /api/scan\"."
+      },
+      "nodes": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ScanPipelineNode"
+        }
+      }
+    },
+    "required": [
+      "pipelineId",
+      "version",
+      "endpoint",
+      "nodes"
+    ],
+    "description": "The whole pipeline description. Static when authored; live-decorated in a `ScanPipelineReport`."
+  },
+  "ScanPipelineGate": {
+    "oneOf": [
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "always"
+            ]
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "queryParam"
+            ]
+          },
+          "param": {
+            "type": "string"
+          },
+          "defaultValue": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "param",
+          "defaultValue"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "connector"
+            ]
+          },
+          "connector": {
+            "type": "string",
+            "enum": [
+              "hostedMetadata",
+              "youtubeDataApi",
+              "kavita"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "connector"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "websiteFlag"
+            ]
+          },
+          "flag": {
+            "type": "string",
+            "enum": [
+              "scanUrlForIsbn"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "flag"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "urlPattern"
+            ]
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "description"
+        ]
+      }
+    ],
+    "description": "Why a stage (or precedence source) runs — or doesn't. Discriminated so each kind can be decorated\nwith live state differently. Compound gates (e.g. \"website flag on AND Amazon product URL\") are\nexpressed in the stage's `detail` prose, not a combinator type — v1 keeps the schema minimal."
+  },
+  "ScanPipelineGateLive": {
+    "type": "object",
+    "properties": {
+      "state": {
+        "type": "string",
+        "enum": [
+          "on",
+          "off",
+          "conditional"
+        ],
+        "description": "`on`/`off` for globally-resolvable gates; `conditional` when it depends on the scanned URL."
+      },
+      "detail": {
+        "type": "string",
+        "description": "Optional human-readable specifics, e.g. \"3 websites have Scan URL for ISBN on\"."
+      }
+    },
+    "required": [
+      "state"
+    ],
+    "description": "Live state for one gate, computed by the server at request time. Absent on the static\ndescriptor; present on every gate in a `ScanPipelineReport`."
+  },
+  "ScanPipelineNode": {
+    "oneOf": [
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "stage"
+            ]
+          },
+          "stage": {
+            "$ref": "#/components/schemas/ScanPipelineStage"
+          }
+        },
+        "required": [
+          "kind",
+          "stage"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "parallel"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "lanes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScanPipelineParallelLane"
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "label",
+          "lanes"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "branch"
+            ]
+          },
+          "branchSet": {
+            "$ref": "#/components/schemas/ScanPipelineBranchSet"
+          }
+        },
+        "required": [
+          "kind",
+          "branchSet"
+        ]
+      }
+    ],
+    "description": "A top-level pipeline node. Nodes render in order, top to bottom; a `parallel` node's lanes run\n(and render) side by side."
+  },
+  "ScanPipelineParallelLane": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "label": {
+        "type": "string"
+      },
+      "stages": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ScanPipelineStage"
+        }
+      },
+      "branchSet": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ScanPipelineBranchSet"
+          }
+        ],
+        "description": "When present, the lane renders this branch set instead of a plain stage stack."
+      }
+    },
+    "required": [
+      "id",
+      "label",
+      "stages"
+    ],
+    "description": "One lane of a parallel fan-out. A lane is either a stage stack or a branch set."
+  },
+  "ScanPipelinePrecedence": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "description": "Stable chain id (future rule-target), e.g. \"isbn-sources\"."
+      },
+      "title": {
+        "type": "string",
+        "description": "Heading shown above the chain, e.g. \"ISBN sources (first match wins)\"."
+      },
+      "mode": {
+        "type": "string",
+        "enum": [
+          "first-non-null",
+          "layered-merge"
+        ],
+        "description": "How the chain combines its sources: `first-non-null` = the first source that yields a value\nwins outright (a `??` chain); `layered-merge` = each source fills or overrides individual\nfields, so later sources refine earlier ones rather than replacing them wholesale."
+      },
+      "sources": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ScanPipelinePrecedenceSource"
+        }
+      }
+    },
+    "required": [
+      "id",
+      "title",
+      "mode",
+      "sources"
+    ],
+    "description": "An ordered fallback/merge chain — the ISBN source `??` chain, the metadata source layering, the\nISBN lookup provider fallback. Array order is precedence order."
+  },
+  "ScanPipelinePrecedenceSource": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "description": "Stable id (future rule-target), e.g. \"isbn-from-asin\", \"oembed\", \"hosted-metadata\"."
+      },
+      "label": {
+        "type": "string",
+        "description": "Human-readable label, e.g. \"Amazon ASIN\"."
+      },
+      "description": {
+        "type": "string",
+        "description": "Optional one-line explanation of what this source contributes."
+      },
+      "gate": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "always"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "queryParam"
+                ]
+              },
+              "param": {
+                "type": "string"
+              },
+              "defaultValue": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "kind",
+              "param",
+              "defaultValue"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "connector"
+                ]
+              },
+              "connector": {
+                "type": "string",
+                "enum": [
+                  "hostedMetadata",
+                  "youtubeDataApi",
+                  "kavita"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "connector"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "websiteFlag"
+                ]
+              },
+              "flag": {
+                "type": "string",
+                "enum": [
+                  "scanUrlForIsbn"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "flag"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "urlPattern"
+                ]
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "description"
+            ]
+          }
+        ],
+        "description": "Present when the source itself is gated (e.g. hosted metadata is connector-gated)."
+      },
+      "live": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ScanPipelineGateLive"
+          }
+        ],
+        "description": "Live gate state, filled by the server; absent on the static descriptor."
+      }
+    },
+    "required": [
+      "id",
+      "label"
+    ],
+    "description": "One source in an ordered precedence chain."
+  },
+  "ScanPipelineReport": {
+    "type": "object",
+    "properties": {
+      "description": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ScanPipelineDescription"
+          }
+        ],
+        "description": "The pipeline description with `live` filled in on every gate."
+      },
+      "registries": {
+        "type": "object",
+        "properties": {
+          "oembedProviders": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name"
+              ]
+            },
+            "description": "The keyless oEmbed providers (names only — matchers/endpoints are functions)."
+          },
+          "contentKinds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The detectable content kinds, in detection-priority order."
+          },
+          "isbnHtmlStrategies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The generic ISBN HTML extractor's strategies, in the order they are tried."
+          }
+        },
+        "required": [
+          "oembedProviders",
+          "contentKinds",
+          "isbnHtmlStrategies"
+        ],
+        "description": "The data-driven registries the description references, resolved to serializable values."
+      },
+      "cache": {
+        "$ref": "#/components/schemas/ScanCacheStats"
+      },
+      "generatedAt": {
+        "type": "string",
+        "description": "ISO timestamp of when the report was generated."
+      }
+    },
+    "required": [
+      "description",
+      "registries",
+      "cache",
+      "generatedAt"
+    ],
+    "description": "What `GET /api/scan-pipeline` returns: the live-decorated description plus registries + stats."
+  },
+  "ScanPipelineStage": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "description": "Stable stage id. Top-level stages use `ScanPipelineStageId`; stages nested inside a\nbranch use their own stable string ids (kept open so a branch step doesn't need a tuple entry)."
+      },
+      "name": {
+        "type": "string",
+        "description": "Short display name, e.g. \"Redirect resolution\"."
+      },
+      "summary": {
+        "type": "string",
+        "description": "One-line summary shown when the stage row is collapsed."
+      },
+      "detail": {
+        "type": "string",
+        "description": "Longer prose shown when the row is expanded."
+      },
+      "gate": {
+        "$ref": "#/components/schemas/ScanPipelineGate"
+      },
+      "live": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ScanPipelineGateLive"
+          }
+        ],
+        "description": "Live gate state, filled by the server; absent on the static descriptor."
+      },
+      "precedences": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ScanPipelinePrecedence"
+        },
+        "description": "The stage's ordered fallback/merge chains, when it has any (rendered in array order)."
+      },
+      "registryRef": {
+        "type": "string",
+        "enum": [
+          "oembedProviders",
+          "contentKinds",
+          "isbnHtmlStrategies"
+        ],
+        "description": "Set when the stage consults one of the live registries (e.g. the oEmbed provider list)."
+      },
+      "configurable": {
+        "type": "boolean",
+        "description": "Forward-looking hint that a future rules system could configure this stage. Render-only in v1."
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "summary",
+      "gate"
+    ],
+    "description": "One step of the scan pipeline."
+  },
+  "ScanResult": {
+    "type": "object",
+    "properties": {
+      "finalUrl": {
+        "type": "string",
+        "description": "The resolved destination URL (after following redirects), or the original."
+      },
+      "redirected": {
+        "type": "boolean",
+        "description": "Whether at least one redirect hop was followed to reach `finalUrl`."
+      },
+      "resolveError": {
+        "type": "string",
+        "description": "A user-facing message when the redirect chain couldn't be followed (best-effort), else absent."
+      },
+      "website": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/WebsiteLookup"
+          }
+        ],
+        "description": "Website-taxonomy lookup for `finalUrl`'s domain (replaces `/api/websites/lookup`)."
+      },
+      "duplicate": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BookmarkUrlDuplicateResult"
+          }
+        ],
+        "description": "Existing-bookmark duplicate check for `finalUrl` (replaces `/api/bookmarks/url-check`)."
+      },
+      "title": {
+        "type": "string",
+        "nullable": true,
+        "description": "Cleaned page/video title, or `null`."
+      },
+      "description": {
+        "type": "string",
+        "nullable": true,
+        "description": "Page/video description, or `null`."
+      },
+      "isYouTube": {
+        "type": "boolean",
+        "description": "Whether `finalUrl` was recognized as a YouTube video."
+      },
+      "channel": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "nullable": true
+          },
+          "key": {
+            "type": "string",
+            "nullable": true
+          },
+          "selfIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "url",
+          "key",
+          "selfIds"
+        ],
+        "nullable": true,
+        "description": "The video's channel (YouTube only), or `null`."
+      },
+      "durationSeconds": {
+        "type": "number",
+        "nullable": true,
+        "description": "The video's length in whole seconds (YouTube only), or `null`."
+      },
+      "datePosted": {
+        "type": "string",
+        "nullable": true,
+        "description": "ISO-8601 publish date (\"YYYY-MM-DD\") from YouTube or an oEmbed provider, or `null`."
+      },
+      "thumbnailUrl": {
+        "type": "string",
+        "nullable": true,
+        "description": "A preview/thumbnail image URL (YouTube or an oEmbed provider), or `null`. The first of `imageCandidates` when present."
+      },
+      "imageCandidates": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ImageCandidate"
+        },
+        "description": "All candidate images discovered on the page (carousel/article images), public + non-blacklisted. May be empty."
+      },
+      "authorNames": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "nullable": true,
+        "description": "Person name(s) parsed from page metadata / oEmbed (non-YouTube), or `null`."
+      },
+      "languageCode": {
+        "type": "string",
+        "nullable": true,
+        "description": "Detected content language, normalized to an ISO 639-1 code where known (e.g. `\"en\"`), or `null`\nwhen undetectable. Read from `og:locale`/`<html lang>` (generic pages) or the YouTube Data API's\n`defaultAudioLanguage`/`defaultLanguage` (YouTube). A raw code, not yet matched to a `Language`\nrow — the client resolves it via match-or-create, mirroring `authorNames`."
+      },
+      "socialAccount": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SocialAccountRef"
+          }
+        ],
+        "nullable": true,
+        "description": "The social-media account `finalUrl` points at (Instagram/X/…), or `null`. Pure of `finalUrl`."
+      },
+      "detectedContentKind": {
+        "type": "string",
+        "enum": [
+          "youtube-video",
+          "book",
+          "social-account",
+          "web-link"
+        ],
+        "nullable": true,
+        "description": "Coarse content kind derived from the scan's own signals (YouTube video / book / social account),\nfor the create form's \"Detected content type\" badge and the media-type pre-select. `null` when\nnothing more specific than a generic web link is detected."
+      },
+      "isbn": {
+        "type": "string",
+        "nullable": true,
+        "description": "A checksum-valid ISBN-13 extracted from an Amazon product URL's ASIN, or `null`. Pure of\n`finalUrl` (no HTTP call) — the client resolves book metadata via the existing ISBN pipeline."
+      },
+      "faviconUrl": {
+        "type": "string",
+        "nullable": true,
+        "description": "An instant favicon URL for display (scraped icon or a CDN fallback), or `null`."
+      },
+      "diagnostics": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Human-readable reasons a field could not be resolved (YouTube scrape warnings), when present."
+      }
+    },
+    "required": [
+      "finalUrl",
+      "redirected",
+      "website",
+      "duplicate",
+      "title",
+      "description",
+      "isYouTube",
+      "channel",
+      "durationSeconds",
+      "datePosted",
+      "thumbnailUrl",
+      "imageCandidates",
+      "authorNames",
+      "languageCode",
+      "socialAccount",
+      "detectedContentKind",
+      "isbn",
+      "faviconUrl"
+    ],
+    "description": "Result of a consolidated single-fetch URL scan (`GET /api/scan`). One round-trip that fetches the\npage once and returns everything the Add Bookmark form needs: redirect resolution, website lookup,\nduplicate check, page/oEmbed metadata, and an instant favicon URL. Replaces ~5 separate calls\n(`/api/resolve-url`, `/api/websites/lookup`, `/api/bookmarks/url-check`, `/api/fetch-title`,\n`/api/fetch-metadata`); those granular endpoints remain for the per-field manual buttons."
+  },
+  "SectionEntry": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "type": {
+        "type": "string",
+        "enum": [
+          "name",
+          "url",
+          "page",
+          "timestamp"
+        ]
+      },
+      "startValue": {
+        "type": "string",
+        "description": "The entry's positional value, interpreted per `type` (`page`/`timestamp` number, `url` link).\nA `name`-only entry carries no positional value — `startValue` is `\"\"` (a plain titled row, still\nwith an optional `url` link and `children`)."
+      },
+      "endValue": {
+        "type": "string"
+      },
+      "url": {
+        "type": "string",
+        "description": "Optional clickable link, independent of `type` — an entry can carry a name, a positional\nvalue (`page`/`timestamp`), **and** a link at once. Legacy `type: \"url\"` entries predate this\nfield and instead hold their link in `startValue`; display code falls back to that (see the\n`sectionEntryLink` resolver), so both shapes render as a link."
+      },
+      "children": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/SectionEntry"
+        },
+        "description": "Optional second tier. A tier-1 entry (a section/group header) may carry child entries; children\nare leaf items and must NOT carry their own `children` — the model is capped at **depth 2**. Only\npopulated when the owning property opts in via `CustomProperty.sectionsTiered`."
+      },
+      "completed": {
+        "type": "boolean",
+        "description": "Whether the user has marked this section/sub-item as read/watched. Checking a tier-1 entry also\nchecks all its children — that cascade is a **write-time** behavior (see\n`setSectionCompleted`), never derived at read time, so a parent and its children can\nlegitimately disagree after later edits."
+      },
+      "excludeFromProgress": {
+        "type": "boolean",
+        "description": "Whether this section/sub-item is excluded from `countSectionLeaves`'s progress tally.\nChecking a tier-1 entry also excludes all its children — the same write-time cascade as\n`completed` — since only leaves are actually counted."
+      },
+      "tagIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Optional tag associations (tag ids) for this section/sub-item, set by the AI-import dialog or the\nmanual per-row picker — never by extension fill. A deleted tag leaves a dangling id here; display\ncode skips ids it can't resolve."
+      },
+      "isFavorite": {
+        "type": "boolean",
+        "description": "Whether the user has starred this section/sub-item as a favorite. Unlike `completed`, this\nflag does **not** cascade parent→children (see `setSectionFavorite`) — each entry is starred\non its own. Starred entries surface in the view-only \"Favorite Sections\" block and the\nfavorite-sections card field."
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "type",
+      "startValue"
+    ]
   },
   "SectionNamePart": {
     "type": "object",
@@ -5141,6 +8797,39 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "A verified shortened-link domain that resolves to a website (e.g. `youtu.be` → `youtube.com`).\nBookmarks on the short domain are associated with the parent site."
   },
+  "SocialAccountRef": {
+    "type": "object",
+    "properties": {
+      "platform": {
+        "type": "string",
+        "enum": [
+          "x",
+          "instagram",
+          "facebook",
+          "linkedin",
+          "line",
+          "naver",
+          "amazon",
+          "wikipedia",
+          "github",
+          "goodreads",
+          "bluesky"
+        ]
+      },
+      "handle": {
+        "type": "string"
+      },
+      "profileUrl": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "platform",
+      "handle",
+      "profileUrl"
+    ],
+    "description": "A social-media account identified from a URL or a `SocialLink`. `handle` is normalized\n(lowercased, no leading \"@\", no trailing slash); `profileUrl` is the canonical profile URL for\nthe account (e.g. `https://instagram.com/{handle}`). Pure data — built by `socialAccountFromUrl`."
+  },
   "SocialLink": {
     "type": "object",
     "properties": {
@@ -5167,6 +8856,13 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     "required": [
       "platform",
       "url"
+    ]
+  },
+  "SortDirection": {
+    "type": "string",
+    "enum": [
+      "asc",
+      "desc"
     ]
   },
   "Tag": {
@@ -5485,13 +9181,86 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
   "TaxonomyDirectFieldKey": {
     "type": "string",
     "enum": [
-      "name",
       "image",
+      "name",
       "description",
       "year",
       "socialLink"
     ],
     "description": "A fillable field for the `taxonomyDirect` target — the JSON-PATCH scalar fields plus `image`.\n`image` is deliberately **not** in `TAXONOMY_ENTITY_FIELDS` (that list is \"scalar fields the\nJSON PATCH route accepts\"): an image is uploaded to a separate multipart endpoint\n(`` `${apiPath}/${id}/image` ``), so it must never leak into the JSON `taxonomyEntity` target or its\nFastify `field` enum. Valid only when the association's spec has `image: true`."
+  },
+  "TaxonomyEntityTermRef": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "socialLinks": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/SocialLink"
+        }
+      },
+      "year": {
+        "type": "number",
+        "nullable": true
+      },
+      "imageUrl": {
+        "type": "string",
+        "nullable": true,
+        "description": "The entity's current avatar/poster URL, sent only for image-capable associations so the\n`taxonomyDirect` image row can show whether an image is already set. Absent = no image / not\nimage-capable."
+      },
+      "groupIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Current relation id-arrays, populated only for people/groups terms referenced by a `relation:<key>`\ntarget — so the popup unions extracted ids with the term's existing links instead of overwriting."
+      },
+      "websiteIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "youtubeChannelIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "languageUsages": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "languageId": {
+              "type": "string"
+            },
+            "usageLevelId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "languageId",
+            "usageLevelId"
+          ]
+        },
+        "description": "Current language usages, populated only for website/youtubeChannel/people terms referenced by a\n`language` target — so the popup merges the primary-language entry without wiping the term's other\nlanguage rows (the PUT is replace-all)."
+      }
+    },
+    "required": [
+      "id",
+      "name"
+    ],
+    "description": "One linked term with the current values of its writable fields, sent by\n`GET /api/extension/fill-context` under `associatedTerms` so the popup can show current → extracted\nand upsert a social link without wiping the term's other platforms. Fields the entity lacks are\nsimply absent."
   },
   "TaxonomyEntityWriteKey": {
     "type": "string",
@@ -5705,6 +9474,55 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "Predicate applied to a `text` custom-property value inside a `property` leaf:\n- `presence` — whether a non-empty value is stored (`has`) or none/empty (`missing`).\n- `contains` — value contains the given pattern (case-insensitive)."
   },
+  "TitleSortContext": {
+    "type": "object",
+    "properties": {
+      "preferredLanguage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PreferredLanguage"
+          }
+        ],
+        "nullable": true
+      },
+      "fallbackLanguage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PreferredLanguage"
+          }
+        ],
+        "nullable": true,
+        "description": "Fallback language for the `preferRomanized` sort branch; defaults to English when unset."
+      },
+      "locale": {
+        "type": "string"
+      }
+    },
+    "description": "How to resolve a bookmark's title for sorting: which language's name to prefer, and the BCP-47\ncollation locale for the comparison. Both default to \"no preference / default locale\" so callers\nthat don't care (and existing tests) get today's behavior."
+  },
+  "TitleTagBackfillResult": {
+    "type": "object",
+    "properties": {
+      "scanned": {
+        "type": "number",
+        "description": "Bookmarks scanned."
+      },
+      "updated": {
+        "type": "number",
+        "description": "Bookmarks that received at least one new tag."
+      },
+      "tagsApplied": {
+        "type": "number",
+        "description": "Total (bookmark, tag) links added."
+      }
+    },
+    "required": [
+      "scanned",
+      "updated",
+      "tagsApplied"
+    ],
+    "description": "Outcome of the \"auto-tag from title\" backfill, which applies the title-matching automation to\nevery existing bookmark additively (no tags removed)."
+  },
   "TranslationSource": {
     "type": "object",
     "properties": {
@@ -5742,6 +9560,50 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "usageCount"
     ],
     "description": "A user-managed translation-source vocabulary entry."
+  },
+  "UpdateEntityNameEntry": {
+    "type": "object",
+    "properties": {
+      "languageId": {
+        "type": "string"
+      },
+      "value": {
+        "type": "string"
+      },
+      "isPrimary": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "languageId",
+      "value"
+    ],
+    "description": "One entry in a replace-all `PUT /api/entity-names/:ownerType/:ownerId` request."
+  },
+  "UpdateLanguageUsageEntry": {
+    "type": "object",
+    "properties": {
+      "languageId": {
+        "type": "string"
+      },
+      "usageLevelId": {
+        "type": "string"
+      },
+      "translationSourceId": {
+        "type": "string",
+        "nullable": true,
+        "description": "Optional translation-source id (never autofilled)."
+      },
+      "note": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "languageId",
+      "usageLevelId"
+    ],
+    "description": "One entry in a replace-all `PUT /api/language-usages/:ownerType/:ownerId` request."
   },
   "UpdatePersonInput": {
     "type": "object",
@@ -6052,9 +9914,9 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "faviconAutoGrabError": {
         "type": "string",
         "enum": [
-          "blocked",
           "no_image",
           "bad_image",
+          "blocked",
           "server_error",
           "fetch_error"
         ],
@@ -6341,9 +10203,9 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "faviconAutoGrabError": {
         "type": "string",
         "enum": [
-          "blocked",
           "no_image",
           "bad_image",
+          "blocked",
           "server_error",
           "fetch_error"
         ],
@@ -6630,12 +10492,12 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "id": {
         "type": "string"
       },
-      "name": {
-        "type": "string"
-      },
       "slug": {
         "type": "string",
         "description": "URL-friendly identifier derived from the name (e.g. `\"recipes\"`); unique across categories."
+      },
+      "name": {
+        "type": "string"
       },
       "icon": {
         "type": "string",
@@ -6645,8 +10507,8 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     },
     "required": [
       "id",
-      "name",
       "slug",
+      "name",
       "icon"
     ],
     "description": "Lightweight category shape embedded on a YouTube channel."
@@ -6672,5 +10534,30 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "channelIds"
     ],
     "description": "Leaf: the bookmark is linked to one of `channelIds`. An empty list never matches."
+  },
+  "YouTubeChannelHint": {
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string",
+        "description": "Stable channel identifier (its canonical URL/handle path)."
+      },
+      "name": {
+        "type": "string",
+        "description": "Human-friendly channel name."
+      },
+      "selfIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Self-identifiers to save on the channel (replaces existing set)."
+      }
+    },
+    "required": [
+      "key",
+      "name"
+    ],
+    "description": "A resolved channel hint passed when creating a bookmark, used to auto-link/auto-create it."
   }
 };
