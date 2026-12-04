@@ -28,6 +28,7 @@ import {
   ValidationError,
 } from "@/utils/errors";
 import { imageGrabErrorReply } from "@/utils/imageGrabError";
+import { crudDocs, describeFrom, describeProps, duplicateName, entityImageDocs, errorResponse } from "@/routes/docResponses";
 
 const uuidArraySchema = {
   type: "array",
@@ -138,6 +139,10 @@ const autoImageBody = {
   },
 } as const;
 
+const docs = crudDocs("Group", "Group");
+const imageDocs = entityImageDocs("Group", "image");
+const duplicate = duplicateName("group");
+
 /** Routes for the Groups taxonomy, mounted under `/api/groups`. */
 export async function groupRoutes(app: FastifyInstance): Promise<void> {
   registerBulkDelete(app, "/api/groups", "groups", bulkDeleteGroups);
@@ -145,13 +150,23 @@ export async function groupRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/groups", {
     schema: {
       tags: ["groups"],
+      summary: "List groups",
+      description: "Every group (publisher, label, studio, collective, …) with its group type, bookmark count, links and associations.",
     },
+    config: docs.list,
   }, async () => listGroups());
 
   app.get("/api/groups/by-slug:slug", {
     schema: {
       tags: ["groups"],
+      summary: "Get a group by slug",
       params: slugParams,
+    },
+    config: {
+      docResponses: {
+        200: docs.get.docResponses[200],
+        404: docs.get.docResponses[404],
+      },
     },
   }, async (req, reply) => {
     const {
@@ -165,7 +180,17 @@ export async function groupRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/groups", {
     schema: {
       tags: ["groups"],
-      body: createGroupBody,
+      summary: "Create a group",
+      body: describeFrom(createGroupBody, "CreateGroupInput", {
+        name: "Display name. Must be unique among groups.",
+        description: "Free-text description.",
+      }),
+    },
+    config: {
+      docResponses: {
+        ...docs.create.docResponses,
+        409: duplicate,
+      },
     },
   }, async (req, reply) => {
     const group = await createGroup(req.body as CreateGroupInput);
@@ -175,8 +200,22 @@ export async function groupRoutes(app: FastifyInstance): Promise<void> {
   app.patch("/api/groups/:id", {
     schema: {
       tags: ["groups"],
+      summary: "Update a group",
+      description: "Partial update. List fields (`socialLinks`, `labeledWebsites`, `youtubeChannelIds`, `websiteIds`) REPLACE the whole list: read the group first and send the full list back.",
       params: groupParams,
-      body: updateGroupBody,
+      body: describeFrom(updateGroupBody, "Group", {
+        name: "New display name. Must be unique among groups.",
+        socialLinks: "Social media links. Replaces the full list; omit to leave unchanged.",
+        labeledWebsites: "Labeled websites/links. Replaces the full list; omit to leave unchanged.",
+        youtubeChannelIds: "YouTube channels to associate. Replaces the full set; omit to leave unchanged.",
+        websiteIds: "Websites to associate. Replaces the full set; omit to leave unchanged.",
+      }),
+    },
+    config: {
+      docResponses: {
+        ...docs.update.docResponses,
+        409: duplicate,
+      },
     },
   }, async (req) => {
     const {
@@ -190,8 +229,11 @@ export async function groupRoutes(app: FastifyInstance): Promise<void> {
   app.delete("/api/groups/:id", {
     schema: {
       tags: ["groups"],
+      summary: "Delete a group",
+      description: "Deletes the group and its image, and removes it from every bookmark and person.",
       params: groupParams,
     },
+    config: docs.remove,
   }, async (req, reply) => {
     const {
       id,
@@ -205,9 +247,12 @@ export async function groupRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/groups/:id/image", {
     schema: {
       tags: ["groups"],
+      summary: "Upload a group's image",
+      description: "Multipart upload of one image file. Replaces any existing image.",
       params: groupParams,
       consumes: ["multipart/form-data"],
     },
+    config: imageDocs.upload,
   }, async (req, reply) => {
     const {
       id,
@@ -237,8 +282,18 @@ export async function groupRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/groups/:id/image/auto", {
     schema: {
       tags: ["groups"],
+      summary: "Fetch and store a group's image",
+      description: "Fetches the image from the chosen source and stores it, replacing any existing one.",
       params: groupParams,
-      body: autoImageBody,
+      body: describeProps(autoImageBody, {
+        source: "Where to find the image: `website` (the group's labeled website, via its `og:image`) or `plex` (the linked Plex item's poster; needs `plexRatingKey`).",
+      }),
+    },
+    config: {
+      docResponses: {
+        ...imageDocs.auto.docResponses,
+        400: errorResponse("The group has no URL or Plex link for that source (code `validation`)."),
+      },
     },
   }, async (req, reply) => {
     const {
@@ -266,8 +321,10 @@ export async function groupRoutes(app: FastifyInstance): Promise<void> {
   app.delete("/api/groups/:id/image", {
     schema: {
       tags: ["groups"],
+      summary: "Remove a group's image",
       params: groupParams,
     },
+    config: imageDocs.remove,
   }, async (req, reply) => {
     const {
       id,
@@ -281,8 +338,11 @@ export async function groupRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/groups/:id/image", {
     schema: {
       tags: ["groups"],
+      summary: "Get a group's image",
+      description: "Streams the stored image bytes.",
       params: groupParams,
     },
+    config: imageDocs.serve,
   }, async (req, reply) => {
     const {
       id,

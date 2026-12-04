@@ -119,6 +119,34 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "A date/time custom property value carried on a bookmark. The `value` is the canonical string\nencoding for the property's `DateTimeFormat` (`\"YYYY-MM-DD\"`, `\"HH:MM\"`, or\n`\"YYYY-MM-DDTHH:MM\"`)."
   },
+  "BookmarkGenreMood": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string",
+        "description": "Display name, unique among its siblings."
+      },
+      "slug": {
+        "type": "string",
+        "description": "URL-friendly identifier derived from the name; unique across all entries."
+      },
+      "parentId": {
+        "type": "string",
+        "nullable": true,
+        "description": "Parent entry id, or `null` for a root-level entry."
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "slug",
+      "parentId"
+    ],
+    "description": "Lightweight shape carried on a bookmark (or other owner) — enough to render and link."
+  },
   "BookmarkNumberValue": {
     "type": "object",
     "properties": {
@@ -315,6 +343,155 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "value"
     ],
     "description": "A single selectable option in a `choices` custom property."
+  },
+  "CreateGroupInput": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "groupTypeId": {
+        "type": "string",
+        "nullable": true,
+        "description": "Id of the group type to classify this group under; null to leave unset."
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "name"
+    ],
+    "description": "Payload for creating a group."
+  },
+  "CreateLocationChainInput": {
+    "type": "object",
+    "properties": {
+      "location": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CreateLocationInput"
+          }
+        ],
+        "description": "The leaf location to create (e.g. the city)."
+      },
+      "ancestors": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CreateLocationInput"
+        },
+        "description": "Ancestors from the immediate parent up to the root; omit/empty to just create `location`."
+      },
+      "parentId": {
+        "type": "string",
+        "nullable": true,
+        "description": "Existing location id that the **top** of the chain attaches to — the parent of the topmost\n`ancestors` entry, or of `location` itself when `ancestors` is empty. Lets a chain reuse an\nexisting ancestor (e.g. an already-saved \"Japan\") instead of recreating it. Omit/null for a\nroot chain."
+      }
+    },
+    "required": [
+      "location"
+    ],
+    "description": "Payload for creating a location together with its higher-level ancestor chain in one call (e.g.\nHagi → Yamaguchi Prefecture → Chuugoku Region → Honshuu → Japan). `ancestors` is ordered from the\nleaf's **immediate parent up to the root**; each entry is reused if a location with the same name\nalready exists under the resolved parent, otherwise it is created."
+  },
+  "CreateLocationInput": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "englishName": {
+        "type": "string",
+        "nullable": true,
+        "description": "English name candidate (e.g. resolved from Wikidata / Nominatim); merged into `entity_names`."
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "alternateNames": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/LocationAlternateName"
+        }
+      },
+      "latitude": {
+        "type": "number",
+        "nullable": true
+      },
+      "longitude": {
+        "type": "number",
+        "nullable": true
+      },
+      "mapUrl": {
+        "type": "string",
+        "nullable": true
+      },
+      "plusCode": {
+        "type": "string",
+        "nullable": true
+      },
+      "placeType": {
+        "type": "string",
+        "nullable": true
+      },
+      "countryCode": {
+        "type": "string",
+        "nullable": true
+      },
+      "boundary": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/LocationBoundary"
+          }
+        ],
+        "nullable": true
+      },
+      "wikidataId": {
+        "type": "string",
+        "nullable": true,
+        "description": "The Wikidata QID this location was resolved from, or `null`/omitted."
+      },
+      "usesWikidataCoordinates": {
+        "type": "boolean",
+        "description": "Whether the latitude/longitude came from Wikidata; gates Nominatim out of future refreshes."
+      },
+      "hiddenOnMainMap": {
+        "type": "boolean",
+        "description": "Whether this location (and its subtree) is hidden from the main all-locations map plot."
+      },
+      "officialLink": {
+        "type": "string",
+        "nullable": true
+      },
+      "wikipediaLinkEn": {
+        "type": "string",
+        "nullable": true
+      },
+      "wikipediaLinkLocal": {
+        "type": "string",
+        "nullable": true
+      },
+      "sortOrder": {
+        "type": "number"
+      },
+      "parentId": {
+        "type": "string",
+        "nullable": true,
+        "description": "Parent location id, or `null`/omitted for a root location."
+      },
+      "tagIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Ids of the looser (mood/biome) tags to associate."
+      }
+    },
+    "required": [
+      "name"
+    ],
+    "description": "Payload for creating a location."
   },
   "CreateWebsiteInput": {
     "type": "object",
@@ -1022,8 +1199,8 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "taxonomyDirect.field": {
         "type": "string",
         "enum": [
-          "image",
           "name",
+          "image",
           "description",
           "year",
           "socialLink"
@@ -1795,6 +1972,474 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "String transform applied to an extracted value, in the order listed on `FillExtract.transform`."
   },
+  "GenreMood": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "isFavorite": {
+        "type": "boolean",
+        "description": "User-starred favorite."
+      },
+      "name": {
+        "type": "string",
+        "description": "Display name, unique among its siblings."
+      },
+      "names": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/EntityName"
+        },
+        "description": "Multilingual names for this entry, each labelled by language; the `isPrimary` row mirrors `name`."
+      },
+      "slug": {
+        "type": "string",
+        "description": "URL-friendly identifier derived from the name; unique across all entries."
+      },
+      "description": {
+        "type": "string",
+        "nullable": true,
+        "description": "Free-text description surfaced on the entry's detail page."
+      },
+      "parentId": {
+        "type": "string",
+        "nullable": true,
+        "description": "Parent entry id, or `null` for a root-level entry."
+      },
+      "createdAt": {
+        "type": "string",
+        "description": "ISO-8601 timestamp of when the entry was created."
+      },
+      "bookmarkCount": {
+        "type": "number",
+        "description": "Distinct bookmarks carrying this entry or any descendant (populated by list endpoints)."
+      },
+      "ownBookmarkCount": {
+        "type": "number",
+        "description": "Distinct bookmarks carrying this entry but none of its descendants (the \"No Child\" bucket)."
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "slug",
+      "description",
+      "parentId",
+      "createdAt"
+    ],
+    "description": "A node in the Genres & Moods taxonomy tree. `parentId === null` marks a root entry."
+  },
+  "GenreMoodNode": {
+    "type": "object",
+    "properties": {
+      "children": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/GenreMoodNode"
+        }
+      },
+      "id": {
+        "type": "string"
+      },
+      "isFavorite": {
+        "type": "boolean",
+        "description": "User-starred favorite."
+      },
+      "name": {
+        "type": "string",
+        "description": "Display name, unique among its siblings."
+      },
+      "names": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/EntityName"
+        },
+        "description": "Multilingual names for this entry, each labelled by language; the `isPrimary` row mirrors `name`."
+      },
+      "slug": {
+        "type": "string",
+        "description": "URL-friendly identifier derived from the name; unique across all entries."
+      },
+      "description": {
+        "type": "string",
+        "nullable": true,
+        "description": "Free-text description surfaced on the entry's detail page."
+      },
+      "parentId": {
+        "type": "string",
+        "nullable": true,
+        "description": "Parent entry id, or `null` for a root-level entry."
+      },
+      "createdAt": {
+        "type": "string",
+        "description": "ISO-8601 timestamp of when the entry was created."
+      },
+      "bookmarkCount": {
+        "type": "number",
+        "description": "Distinct bookmarks carrying this entry or any descendant (populated by list endpoints)."
+      },
+      "ownBookmarkCount": {
+        "type": "number",
+        "description": "Distinct bookmarks carrying this entry but none of its descendants (the \"No Child\" bucket)."
+      }
+    },
+    "required": [
+      "children",
+      "id",
+      "name",
+      "slug",
+      "description",
+      "parentId",
+      "createdAt"
+    ],
+    "description": "A Genres & Moods entry with its children populated — used to render the taxonomy tree."
+  },
+  "Group": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string",
+        "description": "Display name, e.g. \"O'Reilly Media\". Unique."
+      },
+      "names": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/EntityName"
+        },
+        "description": "Multilingual names for this group, each labelled by language; the `isPrimary` row mirrors `name`."
+      },
+      "slug": {
+        "type": "string",
+        "description": "URL-friendly identifier derived from the name. Unique."
+      },
+      "description": {
+        "type": "string",
+        "nullable": true,
+        "description": "Free-text description surfaced on the group's detail page."
+      },
+      "groupTypeId": {
+        "type": "string",
+        "nullable": true,
+        "description": "Id of the group type classifying this group, or null when unset."
+      },
+      "groupType": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug"
+        ],
+        "nullable": true,
+        "description": "The classifying group type, populated by list/get endpoints."
+      },
+      "isFavorite": {
+        "type": "boolean",
+        "description": "User-starred favorite."
+      },
+      "createdAt": {
+        "type": "string",
+        "description": "ISO-8601 timestamp of when the group was created."
+      },
+      "bookmarkCount": {
+        "type": "number",
+        "description": "Distinct bookmarks with this group (populated by list endpoints)."
+      },
+      "socialLinks": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/SocialLink"
+        },
+        "description": "Social media links for this group."
+      },
+      "labeledWebsites": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/LabeledWebsite"
+        },
+        "description": "Labeled websites/links for this group (freeform label + URL, optionally a Websites-taxonomy ref)."
+      },
+      "sortOrder": {
+        "type": "number",
+        "description": "Display ordering weight; lower sorts first (absorbed from the former Artists taxonomy)."
+      },
+      "year": {
+        "type": "number",
+        "nullable": true,
+        "description": "Optional release year surfaced by the Plex search, or null."
+      },
+      "plexRatingKey": {
+        "type": "string",
+        "nullable": true,
+        "description": "Plex rating key (Settings → Connectors) this publisher maps to, or null if not linked."
+      },
+      "plexItemType": {
+        "type": "string",
+        "nullable": true,
+        "description": "Denormalized Plex item type (e.g. `artist`) for the deep-link label."
+      },
+      "plexItemTitle": {
+        "type": "string",
+        "nullable": true,
+        "description": "Display title of the linked Plex item, denormalized at link time."
+      },
+      "imageUrl": {
+        "type": "string",
+        "nullable": true,
+        "description": "Poster/avatar image URL, or null when none is set."
+      },
+      "youtubeChannelIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "IDs of YouTube channels associated with this group."
+      },
+      "websiteIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "IDs of websites associated with this group."
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "slug",
+      "description",
+      "groupTypeId",
+      "createdAt",
+      "socialLinks",
+      "labeledWebsites",
+      "sortOrder",
+      "year",
+      "plexRatingKey",
+      "plexItemType",
+      "plexItemTitle",
+      "imageUrl",
+      "youtubeChannelIds",
+      "websiteIds"
+    ],
+    "description": "A group in the \"Groups\" taxonomy (a publisher, studio, label, or similar). Links the\ngroup or individual to their optional website, so bookmarks (especially offline/book items)\ncan carry group info."
+  },
+  "GroupType": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string",
+        "description": "Display name. Unique."
+      },
+      "slug": {
+        "type": "string",
+        "description": "URL-friendly identifier derived from the name. Unique."
+      },
+      "description": {
+        "type": "string",
+        "nullable": true,
+        "description": "Free-text description surfaced on the group type's detail page."
+      },
+      "builtIn": {
+        "type": "boolean",
+        "description": "Whether this is a seeded built-in (protected from rename/delete)."
+      },
+      "hidden": {
+        "type": "boolean",
+        "description": "Hidden from the picker while still resolvable by existing groups."
+      },
+      "sortOrder": {
+        "type": "number",
+        "description": "Display ordering weight; lower sorts first."
+      },
+      "createdAt": {
+        "type": "string",
+        "description": "ISO-8601 timestamp of when the group type was created."
+      },
+      "groupCount": {
+        "type": "number",
+        "description": "How many groups currently reference this group type. Computed server-side."
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "slug",
+      "description",
+      "builtIn",
+      "hidden",
+      "sortOrder",
+      "createdAt"
+    ],
+    "description": "A Group Type — a flat taxonomy classifying groups (e.g. Company, Creator Collaborative,\nPodcast Multi-Host, Doujin Circle). A group may belong to one group type via a nullable FK."
+  },
+  "ImportSource": {
+    "type": "string",
+    "enum": [
+      "url",
+      "paste",
+      "upload",
+      "extension"
+    ],
+    "description": "Which ingest source produced an import."
+  },
+  "ImportSummary": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "source": {
+        "$ref": "#/components/schemas/ImportSource"
+      },
+      "title": {
+        "type": "string",
+        "nullable": true
+      },
+      "sourceUrl": {
+        "type": "string",
+        "nullable": true
+      },
+      "newsletterId": {
+        "type": "string",
+        "nullable": true,
+        "description": "The newsletter (publication) this import belongs to, or `null`."
+      },
+      "defaultCategoryId": {
+        "type": "string",
+        "nullable": true
+      },
+      "createdAt": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "queued",
+          "processing",
+          "complete",
+          "failed"
+        ],
+        "nullable": true,
+        "description": "Background-queue status; `null` for legacy imports (treat as complete)."
+      },
+      "totalCount": {
+        "type": "number",
+        "nullable": true,
+        "description": "Total links the worker will process, or `null` while queued."
+      },
+      "processedCount": {
+        "type": "number",
+        "nullable": true,
+        "description": "Links processed so far, or `null` while queued."
+      },
+      "errorReason": {
+        "type": "string",
+        "nullable": true,
+        "description": "Human-readable reason when `status === \"failed\"`."
+      },
+      "itemCount": {
+        "type": "number",
+        "description": "Total extracted items."
+      },
+      "statusCounts": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "number"
+          },
+          "pending": {
+            "type": "number"
+          },
+          "approved": {
+            "type": "number"
+          },
+          "rejected": {
+            "type": "number"
+          },
+          "duplicate": {
+            "type": "number"
+          },
+          "blocked": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "error",
+          "pending",
+          "approved",
+          "rejected",
+          "duplicate",
+          "blocked"
+        ],
+        "description": "Items by status."
+      },
+      "allowedUrls": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "URLs of items approved from this import (persisted so the list survives item purges)."
+      },
+      "blockedUrls": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "URLs of items blocked from this import (persisted so the list survives item purges)."
+      },
+      "rejectedUrls": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "URLs of items rejected from this import (persisted so the list survives item purges)."
+      },
+      "pendingUrls": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "URLs of items still awaiting review (derived live from remaining pending items)."
+      }
+    },
+    "required": [
+      "id",
+      "source",
+      "title",
+      "sourceUrl",
+      "newsletterId",
+      "defaultCategoryId",
+      "createdAt",
+      "status",
+      "totalCount",
+      "processedCount",
+      "errorReason",
+      "itemCount",
+      "statusCounts",
+      "allowedUrls",
+      "blockedUrls",
+      "rejectedUrls",
+      "pendingUrls"
+    ],
+    "description": "Per-status counts for an import, used by the list views (no items)."
+  },
   "ItemInItemsMediaTypeTexts": {
     "type": "object",
     "additionalProperties": {
@@ -1933,6 +2578,612 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "proficiency"
     ],
     "description": "Which group a usage level belongs to — content availability vs. a person's proficiency."
+  },
+  "Location": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "isFavorite": {
+        "type": "boolean",
+        "description": "User-starred favorite."
+      },
+      "name": {
+        "type": "string",
+        "description": "Primary display title, unique among its siblings."
+      },
+      "names": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/EntityName"
+        },
+        "description": "Multilingual names for this location, each labelled by language; the `isPrimary` row mirrors `name`."
+      },
+      "slug": {
+        "type": "string",
+        "description": "URL-friendly identifier derived from the name; unique across all locations."
+      },
+      "description": {
+        "type": "string",
+        "nullable": true,
+        "description": "Free-text description surfaced on the location's detail page."
+      },
+      "alternateNames": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/LocationAlternateName"
+        },
+        "description": "Extra names for different romanization styles; matched alongside `name`."
+      },
+      "latitude": {
+        "type": "number",
+        "nullable": true,
+        "description": "Latitude in decimal degrees (−90…90), or `null` when no coordinate is set."
+      },
+      "longitude": {
+        "type": "number",
+        "nullable": true,
+        "description": "Longitude in decimal degrees (−180…180), or `null` when no coordinate is set."
+      },
+      "mapUrl": {
+        "type": "string",
+        "nullable": true,
+        "description": "A map link (e.g. a Google Maps URL), or `null`."
+      },
+      "plusCode": {
+        "type": "string",
+        "nullable": true,
+        "description": "A Google \"Plus Code\" / Open Location Code, or `null`."
+      },
+      "placeType": {
+        "type": "string",
+        "nullable": true,
+        "description": "Loose place classification (e.g. `\"city\"`, `\"region\"`, `\"country\"`), or `null`."
+      },
+      "countryCode": {
+        "type": "string",
+        "nullable": true,
+        "description": "ISO 3166-1 alpha-2 country code, or `null`."
+      },
+      "boundary": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/LocationBoundary"
+          }
+        ],
+        "nullable": true,
+        "description": "GeoJSON area outline for the place (rendered as a map polygon), or `null` for a point-only place."
+      },
+      "wikidataId": {
+        "type": "string",
+        "nullable": true,
+        "description": "The Wikidata item id (QID, e.g. `\"Q1001724\"`) this location was resolved from, or `null`. Set\nwhen a Wikidata search result was picked in the location lookup — including informal/traditional\nregions with no Nominatim admin boundary (e.g. 中国地方, the Chūgoku region) that only Wikidata\ncarries. Kept so the location can be re-identified/re-fetched against Wikidata later."
+      },
+      "usesWikidataCoordinates": {
+        "type": "boolean",
+        "description": "Whether this location's latitude/longitude came from Wikidata rather than Nominatim. Auto-set when\na Wikidata lookup result is applied to the form; the user can also toggle it by hand. When `true`,\ncoordinate/area refreshes (`refreshLocationCoordinates`, `ensureLocationBoundary`) query Wikidata\nonly — Nominatim is skipped, since this place's lat/long source of truth is Wikidata."
+      },
+      "hiddenOnMainMap": {
+        "type": "boolean",
+        "description": "Whether this location — and its whole subtree — is hidden from the main all-locations map plot\n(`scope.kind === \"main\"`). Display-only: the location still appears in the card listing and on its\nown detail-page / bookmark maps. Lets an operator keep a large region (e.g. all of the USA) off the\nmain map so it can zoom to the region they want to see first."
+      },
+      "officialLink": {
+        "type": "string",
+        "nullable": true,
+        "description": "The location's official website, or `null`."
+      },
+      "wikipediaLinkEn": {
+        "type": "string",
+        "nullable": true,
+        "description": "English Wikipedia article URL, or `null`. Can be filled by hand or via the Wikipedia autofill action."
+      },
+      "wikipediaLinkLocal": {
+        "type": "string",
+        "nullable": true,
+        "description": "Local-language Wikipedia article URL, or `null` — the Wikipedia edition matching the location's\nown (`name`) title, e.g. the Japanese Wikipedia for a Japanese place. Can be filled by hand or via\nthe Wikipedia autofill action."
+      },
+      "sortOrder": {
+        "type": "number",
+        "description": "Display ordering weight; lower sorts first."
+      },
+      "parentId": {
+        "type": "string",
+        "nullable": true,
+        "description": "Parent location id, or `null` for a root-level location."
+      },
+      "createdAt": {
+        "type": "string",
+        "description": "ISO-8601 timestamp of when the location was created."
+      },
+      "tagIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Ids of the \"looser\" tags (mood / biome / …) associated with this location."
+      },
+      "bookmarkCount": {
+        "type": "number",
+        "description": "Distinct bookmarks carrying this location or any of its descendants (populated by list endpoints)."
+      },
+      "ownBookmarkCount": {
+        "type": "number",
+        "description": "Distinct bookmarks carrying this location directly, excluding its descendants."
+      },
+      "locationRelations": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/LocationRelationUsage"
+        },
+        "description": "The distinct Location Relations this location's own bookmarks express toward it (populated by list\nendpoints). Empty when no edge carries a relation. Drives the Locations listing \"Location Relation\"\nsort/column/search."
+      },
+      "labeledWebsites": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/LabeledWebsite"
+        },
+        "description": "Labeled websites/links for this location (freeform label + URL, optionally a Websites-taxonomy ref)."
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "slug",
+      "description",
+      "alternateNames",
+      "latitude",
+      "longitude",
+      "mapUrl",
+      "plusCode",
+      "placeType",
+      "countryCode",
+      "wikidataId",
+      "usesWikidataCoordinates",
+      "hiddenOnMainMap",
+      "officialLink",
+      "wikipediaLinkEn",
+      "wikipediaLinkLocal",
+      "sortOrder",
+      "parentId",
+      "createdAt",
+      "labeledWebsites"
+    ],
+    "description": "A node in the hierarchical Locations taxonomy. `parentId === null` marks a root location."
+  },
+  "LocationAlternateName": {
+    "type": "object",
+    "properties": {
+      "value": {
+        "type": "string",
+        "description": "The alternate spelling/name (e.g. a Hepburn vs Kunrei romanization)."
+      },
+      "style": {
+        "type": "string",
+        "nullable": true,
+        "description": "Optional label for the romanization/naming style (e.g. `\"Hepburn\"`, `\"Pinyin\"`)."
+      }
+    },
+    "required": [
+      "value"
+    ],
+    "description": "An alternate name for a location, optionally labeled with the romanization style it belongs to."
+  },
+  "LocationBoundary": {
+    "type": "object",
+    "properties": {
+      "type": {
+        "type": "string",
+        "enum": [
+          "Polygon",
+          "MultiPolygon"
+        ]
+      },
+      "coordinates": {
+        "oneOf": [
+          {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "description": "GeoJSON ring coordinates — `number[][][]` for Polygon, `number[][][][]` for MultiPolygon."
+      }
+    },
+    "required": [
+      "type",
+      "coordinates"
+    ],
+    "description": "A simplified GeoJSON boundary geometry for a location (an administrative area outline fetched from\nOpenStreetMap Nominatim). Only area geometries are kept — a point-only place leaves `boundary`\nnull and renders as a pin. Stored verbatim and handed to Leaflet's GeoJSON layer for rendering."
+  },
+  "LocationLookupAncestor": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string",
+        "description": "The ancestor place's name (e.g. `\"山口県\"`, `\"日本\"`)."
+      },
+      "placeType": {
+        "type": "string",
+        "nullable": true,
+        "description": "Loose classification from the geocoder's address key (e.g. `\"state\"`, `\"county\"`, `\"country\"`)."
+      },
+      "countryCode": {
+        "type": "string",
+        "nullable": true,
+        "description": "ISO 3166-1 alpha-2 country code shared with the candidate, or `null`."
+      },
+      "wikidataId": {
+        "type": "string",
+        "nullable": true,
+        "description": "The ancestor's Wikidata QID when resolved via the Wikidata fallback, else `null` (Nominatim)."
+      }
+    },
+    "required": [
+      "name",
+      "placeType",
+      "countryCode",
+      "wikidataId"
+    ],
+    "description": "One geocoded ancestor level above a candidate, ordered immediate-parent-first up to the country.\nCarries only the name + a loose place classification + the country code — coordinates aren't\nfetched per level (that would mean an extra geocoder call each), so they're left to be filled in\nmanually or by looking the ancestor up on its own."
+  },
+  "LocationLookupCandidate": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string",
+        "description": "Local/native-script name (e.g. `\"萩市\"`), preferred as the location's title."
+      },
+      "englishName": {
+        "type": "string",
+        "nullable": true,
+        "description": "English form of the name (e.g. `\"Hagi\"`), or `null` when the name is already Latin."
+      },
+      "displayName": {
+        "type": "string",
+        "description": "Full human-readable address/label (e.g. `\"萩市, 山口県, 日本\"`)."
+      },
+      "latitude": {
+        "type": "number"
+      },
+      "longitude": {
+        "type": "number"
+      },
+      "placeType": {
+        "type": "string",
+        "nullable": true,
+        "description": "Loose place classification reported by the geocoder, or `null`."
+      },
+      "countryCode": {
+        "type": "string",
+        "nullable": true,
+        "description": "ISO 3166-1 alpha-2 country code, or `null`."
+      },
+      "mapUrl": {
+        "type": "string",
+        "nullable": true,
+        "description": "A pre-built map link for the coordinate, or `null`."
+      },
+      "boundary": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/LocationBoundary"
+          }
+        ],
+        "nullable": true,
+        "description": "GeoJSON area outline for the place, or `null` when only a point is available."
+      },
+      "ancestors": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/LocationLookupAncestor"
+        },
+        "description": "Higher-level places above this one, immediate-parent-first (empty when none could be parsed)."
+      },
+      "wikidataId": {
+        "type": "string",
+        "nullable": true,
+        "description": "The Wikidata QID this candidate was resolved from when it came from the Wikidata fallback, else\n`null` (Nominatim). Presence of a QID is what the location lookup box uses to auto-check \"Uses\nWikidata for coordinates\" when a result is picked."
+      }
+    },
+    "required": [
+      "name",
+      "englishName",
+      "displayName",
+      "latitude",
+      "longitude",
+      "placeType",
+      "countryCode",
+      "mapUrl",
+      "boundary",
+      "ancestors",
+      "wikidataId"
+    ],
+    "description": "A single candidate returned by the geocoding lookup."
+  },
+  "LocationLookupResult": {
+    "type": "object",
+    "properties": {
+      "results": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/LocationLookupCandidate"
+        }
+      }
+    },
+    "required": [
+      "results"
+    ],
+    "description": "Response shape of `GET /api/locations/lookup`."
+  },
+  "LocationNode": {
+    "type": "object",
+    "properties": {
+      "children": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/LocationNode"
+        }
+      },
+      "id": {
+        "type": "string"
+      },
+      "isFavorite": {
+        "type": "boolean",
+        "description": "User-starred favorite."
+      },
+      "name": {
+        "type": "string",
+        "description": "Primary display title, unique among its siblings."
+      },
+      "names": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/EntityName"
+        },
+        "description": "Multilingual names for this location, each labelled by language; the `isPrimary` row mirrors `name`."
+      },
+      "slug": {
+        "type": "string",
+        "description": "URL-friendly identifier derived from the name; unique across all locations."
+      },
+      "description": {
+        "type": "string",
+        "nullable": true,
+        "description": "Free-text description surfaced on the location's detail page."
+      },
+      "alternateNames": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/LocationAlternateName"
+        },
+        "description": "Extra names for different romanization styles; matched alongside `name`."
+      },
+      "latitude": {
+        "type": "number",
+        "nullable": true,
+        "description": "Latitude in decimal degrees (−90…90), or `null` when no coordinate is set."
+      },
+      "longitude": {
+        "type": "number",
+        "nullable": true,
+        "description": "Longitude in decimal degrees (−180…180), or `null` when no coordinate is set."
+      },
+      "mapUrl": {
+        "type": "string",
+        "nullable": true,
+        "description": "A map link (e.g. a Google Maps URL), or `null`."
+      },
+      "plusCode": {
+        "type": "string",
+        "nullable": true,
+        "description": "A Google \"Plus Code\" / Open Location Code, or `null`."
+      },
+      "placeType": {
+        "type": "string",
+        "nullable": true,
+        "description": "Loose place classification (e.g. `\"city\"`, `\"region\"`, `\"country\"`), or `null`."
+      },
+      "countryCode": {
+        "type": "string",
+        "nullable": true,
+        "description": "ISO 3166-1 alpha-2 country code, or `null`."
+      },
+      "boundary": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/LocationBoundary"
+          }
+        ],
+        "nullable": true,
+        "description": "GeoJSON area outline for the place (rendered as a map polygon), or `null` for a point-only place."
+      },
+      "wikidataId": {
+        "type": "string",
+        "nullable": true,
+        "description": "The Wikidata item id (QID, e.g. `\"Q1001724\"`) this location was resolved from, or `null`. Set\nwhen a Wikidata search result was picked in the location lookup — including informal/traditional\nregions with no Nominatim admin boundary (e.g. 中国地方, the Chūgoku region) that only Wikidata\ncarries. Kept so the location can be re-identified/re-fetched against Wikidata later."
+      },
+      "usesWikidataCoordinates": {
+        "type": "boolean",
+        "description": "Whether this location's latitude/longitude came from Wikidata rather than Nominatim. Auto-set when\na Wikidata lookup result is applied to the form; the user can also toggle it by hand. When `true`,\ncoordinate/area refreshes (`refreshLocationCoordinates`, `ensureLocationBoundary`) query Wikidata\nonly — Nominatim is skipped, since this place's lat/long source of truth is Wikidata."
+      },
+      "hiddenOnMainMap": {
+        "type": "boolean",
+        "description": "Whether this location — and its whole subtree — is hidden from the main all-locations map plot\n(`scope.kind === \"main\"`). Display-only: the location still appears in the card listing and on its\nown detail-page / bookmark maps. Lets an operator keep a large region (e.g. all of the USA) off the\nmain map so it can zoom to the region they want to see first."
+      },
+      "officialLink": {
+        "type": "string",
+        "nullable": true,
+        "description": "The location's official website, or `null`."
+      },
+      "wikipediaLinkEn": {
+        "type": "string",
+        "nullable": true,
+        "description": "English Wikipedia article URL, or `null`. Can be filled by hand or via the Wikipedia autofill action."
+      },
+      "wikipediaLinkLocal": {
+        "type": "string",
+        "nullable": true,
+        "description": "Local-language Wikipedia article URL, or `null` — the Wikipedia edition matching the location's\nown (`name`) title, e.g. the Japanese Wikipedia for a Japanese place. Can be filled by hand or via\nthe Wikipedia autofill action."
+      },
+      "sortOrder": {
+        "type": "number",
+        "description": "Display ordering weight; lower sorts first."
+      },
+      "parentId": {
+        "type": "string",
+        "nullable": true,
+        "description": "Parent location id, or `null` for a root-level location."
+      },
+      "createdAt": {
+        "type": "string",
+        "description": "ISO-8601 timestamp of when the location was created."
+      },
+      "tagIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Ids of the \"looser\" tags (mood / biome / …) associated with this location."
+      },
+      "bookmarkCount": {
+        "type": "number",
+        "description": "Distinct bookmarks carrying this location or any of its descendants (populated by list endpoints)."
+      },
+      "ownBookmarkCount": {
+        "type": "number",
+        "description": "Distinct bookmarks carrying this location directly, excluding its descendants."
+      },
+      "locationRelations": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/LocationRelationUsage"
+        },
+        "description": "The distinct Location Relations this location's own bookmarks express toward it (populated by list\nendpoints). Empty when no edge carries a relation. Drives the Locations listing \"Location Relation\"\nsort/column/search."
+      },
+      "labeledWebsites": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/LabeledWebsite"
+        },
+        "description": "Labeled websites/links for this location (freeform label + URL, optionally a Websites-taxonomy ref)."
+      }
+    },
+    "required": [
+      "children",
+      "id",
+      "name",
+      "slug",
+      "description",
+      "alternateNames",
+      "latitude",
+      "longitude",
+      "mapUrl",
+      "plusCode",
+      "placeType",
+      "countryCode",
+      "wikidataId",
+      "usesWikidataCoordinates",
+      "hiddenOnMainMap",
+      "officialLink",
+      "wikipediaLinkEn",
+      "wikipediaLinkLocal",
+      "sortOrder",
+      "parentId",
+      "createdAt",
+      "labeledWebsites"
+    ],
+    "description": "A location with its children populated — used to render the taxonomy tree."
+  },
+  "LocationRelation": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "slug": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string",
+        "nullable": true,
+        "description": "Free-text description surfaced on the relation's detail page."
+      },
+      "builtIn": {
+        "type": "boolean",
+        "description": "Seeded built-ins can't be renamed or deleted; users may add custom ones."
+      },
+      "sortOrder": {
+        "type": "number"
+      },
+      "createdAt": {
+        "type": "string"
+      },
+      "bookmarkCount": {
+        "type": "number",
+        "description": "Distinct bookmarks whose location edges reference this relation. Computed server-side."
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "slug",
+      "description",
+      "builtIn",
+      "sortOrder",
+      "createdAt",
+      "bookmarkCount"
+    ],
+    "description": "A user-managed location-relation vocabulary entry."
+  },
+  "LocationRelationUsage": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "slug": {
+        "type": "string"
+      },
+      "sortOrder": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "slug",
+      "sortOrder"
+    ],
+    "description": "A relation a location's bookmarks express toward it, with its sort weight — derived server-side from\nthe distinct `bookmark_locations.location_relation_id` values across the location's own bookmarks.\nUsed to group/sort the Locations listing by \"Location Relation\"."
   },
   "MediaType": {
     "type": "object",
@@ -2099,6 +3350,95 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "A media type with its children populated — used to render the taxonomy tree."
   },
+  "Newsletter": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string",
+        "description": "Human-friendly publication name; renamable."
+      },
+      "slug": {
+        "type": "string",
+        "description": "URL-friendly identifier derived from the name. Unique."
+      },
+      "description": {
+        "type": "string",
+        "nullable": true,
+        "description": "Free-text description surfaced on the newsletter's detail page."
+      },
+      "isFavorite": {
+        "type": "boolean",
+        "description": "User-starred favorite."
+      },
+      "createdAt": {
+        "type": "string",
+        "description": "ISO-8601 timestamp of when the newsletter was created."
+      },
+      "bookmarkCount": {
+        "type": "number",
+        "description": "Number of bookmarks associated with this newsletter (populated by list endpoints)."
+      },
+      "category": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/NewsletterCategory"
+          }
+        ],
+        "nullable": true,
+        "description": "The category this newsletter has been assigned as a default, or `null` when unassigned."
+      },
+      "tagIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Default tag ids applied to bookmarks imported from this newsletter."
+      },
+      "mediaTypeId": {
+        "type": "string",
+        "nullable": true,
+        "description": "Default media type id applied to new bookmarks imported from this newsletter, or `null`."
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "slug",
+      "description",
+      "createdAt"
+    ],
+    "description": "A newsletter publication (e.g. \"Smashing Magazine\", \"The Pragmatic Engineer\") in the \"Newsletters\"\ntaxonomy. Selected during a newsletter import; its default category / tags / media type are applied\nto the bookmarks created on approval. A newsletter has issues (= its imports)."
+  },
+  "NewsletterCategory": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "slug": {
+        "type": "string",
+        "description": "URL-friendly identifier derived from the name (e.g. `\"recipes\"`); unique across categories."
+      },
+      "icon": {
+        "type": "string",
+        "nullable": true,
+        "description": "Name of a Lucide icon (e.g. `\"Star\"`), or `null` for the default icon."
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "slug",
+      "icon"
+    ],
+    "description": "Lightweight category shape embedded on a newsletter."
+  },
   "PathMatch": {
     "type": "object",
     "properties": {
@@ -2120,6 +3460,169 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "value"
     ],
     "description": "Optional per-rule URL-path gate. A rule with a `pathMatch` applies only when the current tab's\npathname matches — letting one website carry different fill rules for different paths (e.g. an\nO'Reilly `/course/…` rule vs a `/library/view/…` rule). Absent = the rule always applies. No\n`caseSensitive` — URL paths are effectively case-sensitive."
+  },
+  "Person": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "names": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/EntityName"
+        },
+        "description": "Multilingual names for this person, each labelled by language; the `isPrimary` row mirrors `name`."
+      },
+      "slug": {
+        "type": "string"
+      },
+      "isFavorite": {
+        "type": "boolean",
+        "description": "User-starred favorite."
+      },
+      "createdAt": {
+        "type": "string"
+      },
+      "bookmarkCount": {
+        "type": "number"
+      },
+      "description": {
+        "type": "string",
+        "nullable": true,
+        "description": "Free-text description surfaced on the person's detail page."
+      },
+      "imageUrl": {
+        "type": "string",
+        "nullable": true
+      },
+      "socialLinks": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/SocialLink"
+        },
+        "description": "Social media links for this person."
+      },
+      "labeledWebsites": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/LabeledWebsite"
+        },
+        "description": "Labeled websites/links for this person (freeform label + URL, optionally a Websites-taxonomy ref)."
+      },
+      "youtubeChannelIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "IDs of YouTube channels associated with this person."
+      },
+      "websiteIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "IDs of websites associated with this person."
+      },
+      "groupIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "IDs of groups associated with this person."
+      },
+      "languageUsages": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/LanguageUsage"
+        },
+        "description": "Languages this person uses, each qualified by a proficiency level. Populated by get endpoints."
+      },
+      "sortOrder": {
+        "type": "number",
+        "description": "Display ordering weight; lower sorts first (absorbed from the former Artists taxonomy)."
+      },
+      "year": {
+        "type": "number",
+        "nullable": true,
+        "description": "Optional release year surfaced by the Plex search, or null."
+      },
+      "plexRatingKey": {
+        "type": "string",
+        "nullable": true,
+        "description": "Plex rating key (Settings → Connectors) this person maps to, or null if not linked."
+      },
+      "plexItemType": {
+        "type": "string",
+        "nullable": true,
+        "description": "Denormalized Plex item type (e.g. `artist`) for the deep-link label."
+      },
+      "plexItemTitle": {
+        "type": "string",
+        "nullable": true,
+        "description": "Display title of the linked Plex item, denormalized at link time."
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "slug",
+      "createdAt",
+      "description",
+      "imageUrl",
+      "socialLinks",
+      "labeledWebsites",
+      "youtubeChannelIds",
+      "websiteIds",
+      "groupIds",
+      "sortOrder",
+      "year",
+      "plexRatingKey",
+      "plexItemType",
+      "plexItemTitle"
+    ],
+    "description": "A person or entity credited as the creator of a bookmarked item."
+  },
+  "PlaceType": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "slug": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string",
+        "nullable": true,
+        "description": "Free-text description surfaced on the place type's detail page."
+      },
+      "sortOrder": {
+        "type": "number"
+      },
+      "createdAt": {
+        "type": "string"
+      },
+      "locationCount": {
+        "type": "number",
+        "description": "How many locations currently use this place type (matched by slug). Computed server-side."
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "slug",
+      "description",
+      "sortOrder",
+      "createdAt",
+      "locationCount"
+    ]
   },
   "RatingCategoryLabels": {
     "type": "object",
@@ -2396,6 +3899,24 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     },
     "description": "The scraping-layout sub-fields of a `sections` target, bundled into one overridable unit. These\ngrouping fields are mutually constrained (the engine's precedence in `cleanSectionsTarget`), so a\ngroup overrides them together rather than piecemeal."
   },
+  "SetLocationAncestorsInput": {
+    "type": "object",
+    "properties": {
+      "ancestors": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CreateLocationInput"
+        },
+        "description": "Ancestors from the immediate parent up to the root; omit/empty to just reparent."
+      },
+      "parentId": {
+        "type": "string",
+        "nullable": true,
+        "description": "Existing location id the top of the chain attaches to, or `null`/omitted for a root chain."
+      }
+    },
+    "description": "Payload for (re)building the ancestor chain **above an existing location**. Mirrors the chain\nportion of `CreateLocationChainInput`, but targets a location that already exists: the\n`ancestors` (immediate-parent-first) are created or reused by name, then the location is reparented\nunder the nearest resolved ancestor. An optional `parentId` anchors the **top** of the chain to an\nexisting location; omit/null to build from the root. An empty `ancestors` with `parentId` set is a\nplain reparent; an empty `ancestors` with no `parentId` detaches the location to the root."
+  },
   "ShortenedLink": {
     "type": "object",
     "properties": {
@@ -2624,8 +4145,8 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
   "TaxonomyDirectFieldKey": {
     "type": "string",
     "enum": [
-      "image",
       "name",
+      "image",
       "description",
       "year",
       "socialLink"
@@ -2669,6 +4190,77 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "value"
     ],
     "description": "Text-matching mode shared by the text-based `FillFilter` variants."
+  },
+  "UpdatePersonInput": {
+    "type": "object",
+    "properties": {
+      "isFavorite": {
+        "type": "boolean",
+        "description": "User-starred favorite."
+      },
+      "name": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "socialLinks": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/SocialLink"
+        },
+        "description": "Social media links for this person. Replaces the full list; omit to leave unchanged."
+      },
+      "labeledWebsites": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/LabeledWebsite"
+        },
+        "description": "Labeled websites/links. Replaces the full list; omit to leave unchanged."
+      },
+      "youtubeChannelIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "IDs of YouTube channels to associate; replaces the full set. Omit to leave unchanged."
+      },
+      "websiteIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "IDs of websites to associate; replaces the full set. Omit to leave unchanged."
+      },
+      "groupIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "IDs of groups to associate; replaces the full set. Omit to leave unchanged."
+      },
+      "sortOrder": {
+        "type": "number"
+      },
+      "year": {
+        "type": "number",
+        "nullable": true
+      },
+      "plexRatingKey": {
+        "type": "string",
+        "nullable": true
+      },
+      "plexItemType": {
+        "type": "string",
+        "nullable": true
+      },
+      "plexItemTitle": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "description": "Payload for partially updating an person."
   },
   "UpdateWebsiteInput": {
     "type": "object",
@@ -2908,9 +4500,9 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "faviconAutoGrabError": {
         "type": "string",
         "enum": [
+          "blocked",
           "no_image",
           "bad_image",
-          "blocked",
           "server_error",
           "fetch_error"
         ],
@@ -3175,9 +4767,9 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "faviconAutoGrabError": {
         "type": "string",
         "enum": [
+          "blocked",
           "no_image",
           "bad_image",
-          "blocked",
           "server_error",
           "fetch_error"
         ],
@@ -3461,10 +5053,10 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
   "YouTubeChannelCategory": {
     "type": "object",
     "properties": {
-      "name": {
+      "id": {
         "type": "string"
       },
-      "id": {
+      "name": {
         "type": "string"
       },
       "slug": {
@@ -3478,8 +5070,8 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       }
     },
     "required": [
-      "name",
       "id",
+      "name",
       "slug",
       "icon"
     ],
