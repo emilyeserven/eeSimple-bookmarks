@@ -117,6 +117,10 @@ export const urlCheckQuery = {
   },
 } as const;
 
+/** Shown on the reading-state value arrays in `/docs`: PATCH replaces the whole type, it doesn't merge. */
+const VALUES_REPLACE_WARNING = "On PATCH, replaces ALL of the bookmark's values of this type (other properties' "
+  + "entries are deleted). To change one value use the focused /api/bookmarks/{id}/sections, /progress or /choices routes.";
+
 export const createBookmarkBody = {
   type: "object",
   required: ["title"],
@@ -295,6 +299,7 @@ export const createBookmarkBody = {
     },
     choicesValues: {
       type: "array",
+      description: VALUES_REPLACE_WARNING,
       items: {
         type: "object",
         required: ["propertyId", "values"],
@@ -315,6 +320,7 @@ export const createBookmarkBody = {
     },
     progressValues: {
       type: "array",
+      description: VALUES_REPLACE_WARNING,
       items: {
         type: "object",
         required: ["propertyId", "current", "total"],
@@ -356,6 +362,7 @@ export const createBookmarkBody = {
     },
     sectionsValues: {
       type: "array",
+      description: VALUES_REPLACE_WARNING,
       items: {
         type: "object",
         required: ["propertyId", "exhaustive", "sections"],

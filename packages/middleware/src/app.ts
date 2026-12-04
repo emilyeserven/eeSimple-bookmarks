@@ -75,6 +75,30 @@ export function docsEnabled(): boolean {
   return flag === "true" || flag === "1";
 }
 
+/**
+ * The top of `/docs` and the OpenAPI `info.description`. External LLM agents read the served spec, so
+ * the ground rules for recording reading progress (the most common agent write) live here.
+ */
+const API_DESCRIPTION = [
+  "## For LLM agents",
+  "",
+  "- **Auth:** none; this app is only reachable on a private network. JSON in and out. Errors are "
+  + "`{ message, code, statusCode }`.",
+  "- **Bodies drop unknown fields silently** (`additionalProperties: false` with AJV `removeAdditional`): check "
+  + "the response to confirm a write did what you meant.",
+  "- **Never use `PATCH /api/bookmarks/{id}` for reading progress.** Every `*Values` array you send "
+  + "(`sectionsValues`, `progressValues`, `choicesValues`, …) replaces all of the bookmark's values of that type, so "
+  + "a one-section update wipes the rest. A duplicated or malformed entry fails as a 500.",
+  "- **Use the focused reading-state endpoints:** `GET /api/bookmarks/{id}/reading` first, then "
+  + "`PATCH …/sections/{sectionId}` or `PATCH …/sections` (`ids` / `upTo`), `PUT …/progress/{property}`, "
+  + "`PUT …/choices/{property}`. They write only what they name and are safe to repeat.",
+  "- **Gotchas:** completing a chapter completes its children; a progress value with `derived: true` can't be set "
+  + "(400: mark sections instead); a section id found in two sections properties is a 400 until you pass "
+  + "`?propertyId=`; choices must match the listed `options`.",
+  "- If a TripTap instance proxies this app for you, prefer its `/api/bookmarks/{id}/…` routes: same rules, and "
+  + "every write answers with the refreshed reading state.",
+].join("\n");
+
 /** Build and configure the Fastify application (without starting it). */
 export async function buildApp(): Promise<FastifyInstance> {
   const app = Fastify({
@@ -120,6 +144,7 @@ export async function buildApp(): Promise<FastifyInstance> {
         info: {
           title: "eeSimple Bookmarks API",
           version: "0.1.0",
+          description: API_DESCRIPTION,
         },
         tags: [
           {

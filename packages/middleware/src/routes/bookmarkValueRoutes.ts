@@ -48,7 +48,8 @@ export const bookmarkPropertyParams = {
     property: {
       type: "string",
       minLength: 1,
-      description: "Custom property id or slug",
+      description: "Custom property id or slug (e.g. `content-status`). Copy `propertySlug` or `propertyId` from "
+        + "GET /api/bookmarks/{id}/reading rather than assuming one.",
     },
   },
 } as const;
@@ -74,7 +75,9 @@ export const bookmarkSectionQuery = {
     propertyId: {
       type: "string",
       minLength: 1,
-      description: "Sections property id or slug, when a section id is ambiguous",
+      description: "Sections property id or slug. Leave it out unless the request fails with 400 \"Section id is "
+        + "ambiguous across sections properties\" (the same section id exists in two sections properties); then retry "
+        + "with that section's `propertyId` from the reading state.",
     },
   },
 } as const;
@@ -133,12 +136,34 @@ export const setBookmarkChoicesBody = {
   },
 } as const;
 
+/**
+ * Agent guidance appended to every focused write's OpenAPI description. External LLM agents read
+ * `/docs`, so the rules they can't infer from the schemas are spelled out once here.
+ */
+const WRITE_NOTES = [
+  "",
+  "",
+  "**Safe to retry:** the write sets a final value (not a toggle or increment), so repeating it changes nothing. It "
+  + "touches only the value it names, unlike the whole-bookmark `PATCH /api/bookmarks/{id}`, which replaces every value "
+  + "of a type and must not be used for this. Answers with the updated bookmark.",
+  "",
+  "**Errors** are `{ message, code, statusCode }`: 404 for an unknown bookmark, section or property; 400 for a property "
+  + "of the wrong type or the specific cases below. Read the message and fix the request rather than resending it.",
+].join("\n");
+
 export function registerBookmarkValueRoutes(app: FastifyInstance): void {
   // Compact reading state: flattened sections, next unread, labeled progress + choices.
   app.get("/api/bookmarks/:id/reading", {
     schema: {
       tags: ["bookmarks"],
       summary: "Compact reading state (sections, next unread, progress, status)",
+      description: "**Read this before any focused write**: it gives the ids they need.\n\n"
+        + "- `sections`: flat, in reading order; a child carries its tier-1 parent's id in `parentId`.\n"
+        + "- `nextUnread`: the first leaf not completed (and counted toward progress), or null when all are done.\n"
+        + "- `progress[]`: each with `propertySlug`/`propertyId`. `derived: true` means it is computed from the sections: "
+        + "do not PUT it, mark sections instead.\n"
+        + "- `choices[]`: every choices value plus Content Status even when unset, each with its valid `options`.\n\n"
+        + "Read-only. 404 when the bookmark does not exist.",
       params: bookmarkParams,
     },
   }, async (req) => {
@@ -155,6 +180,11 @@ export function registerBookmarkValueRoutes(app: FastifyInstance): void {
     schema: {
       tags: ["bookmarks"],
       summary: "Update several section entries (ids or upTo)",
+      description: "Send exactly one of `ids` (those entries) or `upTo` (every entry from the start of the list through "
+        + "that one, in reading order); otherwise 400. `completed` defaults to true. All-or-nothing: an unknown id "
+        + "fails the whole write (404). Completing a tier-1 entry also completes its children, and any progress derived "
+        + "from these sections is recomputed. For `?propertyId`, see its parameter."
+        + WRITE_NOTES,
       params: bookmarkParams,
       querystring: bookmarkSectionQuery,
       body: updateBookmarkSectionsBody,
@@ -174,6 +204,10 @@ export function registerBookmarkValueRoutes(app: FastifyInstance): void {
     schema: {
       tags: ["bookmarks"],
       summary: "Update one section entry (completed / isFavorite)",
+      description: "`sectionId` is a `sections[].id` from the reading state. **Cascade:** completing a tier-1 entry (a "
+        + "chapter) also completes all of its children in the same transaction, so do not mark them one by one. Any "
+        + "progress derived from these sections is recomputed. For `?propertyId`, see its parameter."
+        + WRITE_NOTES,
       params: bookmarkSectionParams,
       querystring: bookmarkSectionQuery,
       body: updateBookmarkSectionBody,
@@ -194,6 +228,11 @@ export function registerBookmarkValueRoutes(app: FastifyInstance): void {
     schema: {
       tags: ["bookmarks"],
       summary: "Set one progress (itemInItems) value",
+      description: "`current` is an absolute value, not an increment. `total` keeps the stored total when omitted, but "
+        + "is required on the first write (400 otherwise).\n\n"
+        + "**Derived progress is refused (400):** when the reading state shows `derived: true` for this property, its "
+        + "value is computed from an exhaustive sections list. Mark sections complete instead."
+        + WRITE_NOTES,
       params: bookmarkPropertyParams,
       body: setBookmarkProgressBody,
     },
@@ -210,6 +249,10 @@ export function registerBookmarkValueRoutes(app: FastifyInstance): void {
     schema: {
       tags: ["bookmarks"],
       summary: "Set one choices value (slugs or labels)",
+      description: "Replaces this one property's values, e.g. Content Status: `PUT …/choices/content-status` with "
+        + "`{ \"values\": [\"reading\"] }`. Each value must match an option's value or label from the reading state's "
+        + "`choices[].options`; an unknown one is a 400 whose message lists the valid values. `[]` clears it."
+        + WRITE_NOTES,
       params: bookmarkPropertyParams,
       body: setBookmarkChoicesBody,
     },
