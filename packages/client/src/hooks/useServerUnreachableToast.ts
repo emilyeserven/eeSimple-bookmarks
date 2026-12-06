@@ -3,6 +3,8 @@ import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { withBase } from "../lib/basePath";
+
 const SERVER_UNREACHABLE_TOAST_ID = "server-unreachable";
 /** How often to re-probe the server when the browser is online. */
 const PROBE_INTERVAL_MS = 15_000;
@@ -13,7 +15,7 @@ async function probeServer(): Promise<boolean> {
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
-    const res = await fetch("/api/healthz", {
+    const res = await fetch(withBase("/api/healthz"), {
       cache: "no-store",
       signal: controller.signal,
     });

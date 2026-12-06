@@ -28,6 +28,25 @@ const clientDist = join(appRoot, "packages", "client", "dist");
 const storybookDist = join(appRoot, "packages", "client", "storybook-static");
 
 const GATEWAY_PORT = Number(process.env.PORT ?? 3000);
+
+// The sub-path the client was built for (`BASE_URL`, e.g. `/bookmarks`), without a trailing slash;
+// "" when the app owns the whole origin. Some proxies strip the mount path before forwarding
+// (`tailscale serve --set-path`, Caddy's `handle_path`) and some keep it (Caddy's `handle`, nginx
+// `location` without a trailing-slash `proxy_pass`). Stripping it here when present makes the
+// gateway work behind either: every route below is matched against the root-relative path.
+const BASE_PATH = (process.env.BASE_URL ?? "").trim().replace(/^\/+|\/+$/g, "");
+const BASE_PREFIX = BASE_PATH ? `/${BASE_PATH}` : "";
+
+/** Drop the base path from a request URL (`/bookmarks/api/x` → `/api/x`, `/bookmarks` → `/`). */
+function stripBasePath(url) {
+  if (!BASE_PREFIX || !url.startsWith(BASE_PREFIX)) return url;
+  const rest = url.slice(BASE_PREFIX.length);
+  if (rest === "") return "/";
+  if (rest.startsWith("/")) return rest;
+  if (rest.startsWith("?")) return `/${rest}`;
+  // `/bookmarksfoo` is a different path, not this app's prefix.
+  return url;
+}
 const MIDDLEWARE_PORT = Number(process.env.MIDDLEWARE_PORT ?? 3001);
 const MIDDLEWARE_URL = `http://127.0.0.1:${MIDDLEWARE_PORT}`;
 
@@ -269,6 +288,7 @@ async function waitForMiddleware(timeoutMs = MIDDLEWARE_WAIT_TIMEOUT_MS) {
 async function startGateway() {
   const app = Fastify({
     logger: false,
+    rewriteUrl: req => stripBasePath(req.url),
   });
 
   // Security headers on every response (app shell, static assets, proxied /api). Registered first

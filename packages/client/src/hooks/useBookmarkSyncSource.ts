@@ -10,6 +10,7 @@ import { useStableSyncSourceFetch } from "./useStableSyncSourceFetch";
 import { bookmarksApi } from "../lib/api/bookmarks";
 import { kavitaApi } from "../lib/api/kavita";
 import { metadataApi } from "../lib/api/metadata";
+import { withBase } from "../lib/basePath";
 import {
   buildBookmarkDiff,
   buildBookmarkIsbnDiff,
@@ -106,7 +107,7 @@ export function useBookmarkSyncSource(provider: SyncProvider, enabled: boolean):
       isError: plexQuery.isError,
       data: plexQuery.data,
       buildGroups: (data: PlexMetadataPreview) => {
-        const posterUrl = plexRatingKey ? `/api/plex/poster?ratingKey=${encodeURIComponent(plexRatingKey)}` : null;
+        const posterUrl = plexRatingKey ? withBase(`/api/plex/poster?ratingKey=${encodeURIComponent(plexRatingKey)}`) : null;
         return buildBookmarkPlexDiff({
           title: current.title,
           wikipediaLinkEn: strRef(provider.refs, "currentWikipediaLinkEn"),
@@ -145,7 +146,7 @@ export function useBookmarkSyncSource(provider: SyncProvider, enabled: boolean):
       isError: kavitaQuery.isError,
       data: kavitaQuery.data,
       buildGroups: (data: KavitaSeriesDetail) => {
-        const coverUrl = kavitaSeriesId !== null ? `/api/kavita/series/${kavitaSeriesId}/cover` : null;
+        const coverUrl = kavitaSeriesId !== null ? withBase(`/api/kavita/series/${kavitaSeriesId}/cover`) : null;
         return buildBookmarkKavitaDiff({
           kavitaSeriesName: strRef(provider.refs, "currentKavitaSeriesName"),
           imageUrl: current.imageUrl,

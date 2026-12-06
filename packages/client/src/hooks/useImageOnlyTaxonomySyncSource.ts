@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { useStableSyncSourceFetch } from "./useStableSyncSourceFetch";
 import { request } from "../lib/api/client";
+import { withBase } from "../lib/basePath";
 import { buildImageTaxonomyDiff } from "../lib/syncSources/imageTaxonomyDiff";
 import { strRef } from "../lib/syncSources/syncSourceQuery";
 
@@ -50,7 +51,7 @@ export function useImageOnlyTaxonomySyncSource(provider: SyncProvider, enabled: 
   });
 
   const plexRatingKey = strRef(provider.refs, "plexRatingKey");
-  const plexImageUrl = plexRatingKey ? `/api/plex/poster?ratingKey=${encodeURIComponent(plexRatingKey)}` : null;
+  const plexImageUrl = plexRatingKey ? withBase(`/api/plex/poster?ratingKey=${encodeURIComponent(plexRatingKey)}`) : null;
 
   return useStableSyncSourceFetch([
     {

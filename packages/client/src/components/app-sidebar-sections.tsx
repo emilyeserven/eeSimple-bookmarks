@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { useSidebarVisibility } from "../hooks/useAppSettings";
 import { useConnectors } from "../hooks/useConnectors";
 import { useResizeHandle } from "../hooks/useResizeHandle";
+import { withBase } from "../lib/basePath";
 import { CONNECTOR_LINKS } from "../lib/connectorLinks";
 import { useUiStore } from "../stores/uiStore";
 
@@ -110,7 +111,7 @@ export function SidebarAdvancedSection({
         {docsLinkEnabled
           ? (
             <SidebarExternalLink
-              href="/docs"
+              href={withBase("/docs")}
               label={t("Docs")}
               icon={<BookOpen />}
             />
@@ -119,7 +120,7 @@ export function SidebarAdvancedSection({
         {storybookLinkEnabled
           ? (
             <SidebarExternalLink
-              href="/storybook"
+              href={withBase("/storybook")}
               label="Storybook"
               icon={<Palette />}
             />

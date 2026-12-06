@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Copy, Download } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { BASE_PATH_NO_SLASH, withBase } from "../lib/basePath";
 import { notifySuccess } from "../lib/notifications";
 
 import { Button } from "@/components/ui/button";
@@ -19,16 +20,16 @@ import { Textarea } from "@/components/ui/textarea";
  * The packaged extension, built from `packages/extension` (WXT) and copied into the client build by
  * the `extensionZip` plugin in `vite.config.ts`.
  */
-const EXTENSION_ZIP_PATH = "/extension/eesimple-extension.zip";
+const EXTENSION_ZIP_PATH = withBase("/extension/eesimple-extension.zip");
 
 /** Build the bookmarklet `javascript:` source that opens the quick-add popup for the current tab. */
-function buildBookmarklet(origin: string): string {
+function buildBookmarklet(appUrl: string): string {
   // Opens a small popup pinned to the top-right of the screen, pre-filled with the page URL/title.
   const body
     = "var u=encodeURIComponent(location.href),"
       + "t=encodeURIComponent(document.title||''),"
       + "w=460,h=640,x=Math.max(0,screen.width-w-24),y=24;"
-      + `window.open('${origin}/quick-add?url='+u+'&title='+t,`
+      + `window.open('${appUrl}/quick-add?url='+u+'&title='+t,`
       + "'eesimpleQuickAdd','popup=1,width='+w+',height='+h+',left='+x+',top='+y);";
   return `javascript:(function(){${body}})();`;
 }
@@ -43,8 +44,10 @@ export function ExtensionSettings() {
   const {
     t,
   } = useTranslation();
-  const origin = typeof window === "undefined" ? "" : window.location.origin;
-  const bookmarklet = useMemo(() => buildBookmarklet(origin), [origin]);
+  // The app's own URL — origin plus any sub-path it's served under (`BASE_URL`) — which is what the
+  // bookmarklet opens and what the extension needs as its server URL.
+  const appUrl = typeof window === "undefined" ? "" : `${window.location.origin}${BASE_PATH_NO_SLASH}`;
+  const bookmarklet = useMemo(() => buildBookmarklet(appUrl), [appUrl]);
   const linkRef = useRef<HTMLAnchorElement>(null);
   const [showBookmarklet, setShowBookmarklet] = useState(false);
 
@@ -101,7 +104,7 @@ export function ExtensionSettings() {
             <p className="text-sm text-muted-foreground">
               You’ll paste this into the extension on first use.
             </p>
-            <code className="block rounded-md bg-muted px-3 py-2 text-sm">{origin}</code>
+            <code className="block rounded-md bg-muted px-3 py-2 text-sm">{appUrl}</code>
           </div>
 
           <div className="space-y-2">
