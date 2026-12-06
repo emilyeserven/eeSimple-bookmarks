@@ -21,12 +21,18 @@
  */
 /* global clients */
 
-const SHARE_PATH = "/quick-add";
-const INBOX_API = "/api/bookmarks/inbox";
-const QUICK_ADD_API = "/api/bookmarks/quick-add";
-const AUTOMATION_API = "/api/app-settings/automation";
-const INBOX_PATH = "/inbox";
-const NOTIFICATION_ICON = "/pwa-192x192.png";
+// The app may be served under a sub-path (`BASE_URL`, e.g. `/bookmarks/`). The SW is registered
+// with that path as its scope, so derive every app URL from the scope rather than the origin root.
+// BASE ends with a slash; `app("/inbox")` → `/bookmarks/inbox` (or `/inbox` at the root).
+const BASE = new URL(self.registration.scope).pathname;
+const app = path => BASE.replace(/\/+$/, "") + path;
+
+const SHARE_PATH = app("/quick-add");
+const INBOX_API = app("/api/bookmarks/inbox");
+const QUICK_ADD_API = app("/api/bookmarks/quick-add");
+const AUTOMATION_API = app("/api/app-settings/automation");
+const INBOX_PATH = app("/inbox");
+const NOTIFICATION_ICON = app("/pwa-192x192.png");
 
 const URL_RE = /https?:\/\/[^\s]+/i;
 
@@ -205,7 +211,7 @@ function confirmationResponse(outcome, ctx) {
   } = OUTCOME_TEXT[outcome];
   const itemId = ctx && ctx.itemId;
   const bookmarkId = ctx && ctx.bookmarkId;
-  const linkHref = bookmarkId ? `/bookmarks/${bookmarkId}` : INBOX_PATH;
+  const linkHref = bookmarkId ? app(`/bookmarks/${bookmarkId}`) : INBOX_PATH;
   const linkText = bookmarkId ? "Open bookmark" : "Open Inbox";
   // Only the Inbox save gets an interactive promote button; keep the window open for it so the tap
   // is possible. Everything else self-closes as before.
@@ -217,10 +223,11 @@ function confirmationResponse(outcome, ctx) {
     ? `<script>
     (function () {
       var itemId = ${JSON.stringify(itemId)};
+      var base = ${JSON.stringify(app(""))};
       var btn = document.getElementById("promote");
       btn.addEventListener("click", function () {
         btn.disabled = true; btn.textContent = "Adding…";
-        fetch("/api/imports/items/" + encodeURIComponent(itemId) + "/approve", {
+        fetch(base + "/api/imports/items/" + encodeURIComponent(itemId) + "/approve", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: "{}"
@@ -230,7 +237,7 @@ function confirmationResponse(outcome, ctx) {
             document.getElementById("m").textContent = "Open it to edit.";
             var id = data && data.bookmarkId;
             var link = document.getElementById("link");
-            if (id) { link.textContent = "Open bookmark"; link.setAttribute("href", "/bookmarks/" + id); }
+            if (id) { link.textContent = "Open bookmark"; link.setAttribute("href", base + "/bookmarks/" + id); }
             btn.remove();
           })
           .catch(function () { btn.disabled = false; btn.textContent = "Add as bookmark now"; });
@@ -280,7 +287,7 @@ async function handleShare(request) {
   }
   const bypass = await shareBypassInbox();
   const result = bypass ? await addAsBookmark(url, title) : await saveToInbox(url, title);
-  const notifyPath = result.bookmarkId ? `/bookmarks/${result.bookmarkId}` : INBOX_PATH;
+  const notifyPath = result.bookmarkId ? app(`/bookmarks/${result.bookmarkId}`) : INBOX_PATH;
   await notify(result.outcome, url, notifyPath);
   return confirmationResponse(result.outcome, result);
 }

@@ -1,8 +1,16 @@
 import type { BulkDeleteResult } from "@eesimple/types";
 
 import { ApiError } from "../apiError";
+import { apiUrlReviver, withBase } from "../basePath";
 
-const BASE = "/api";
+const BASE = withBase("/api");
+const reviver = apiUrlReviver();
+
+/** Parse a JSON body, rewriting server-issued `/api/…` URLs under a sub-path (see `apiUrlReviver`). */
+async function readJson<T>(res: Response): Promise<T> {
+  if (!reviver) return (await res.json()) as T;
+  return JSON.parse(await res.text(), reviver) as T;
+}
 
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
@@ -30,7 +38,7 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
 
   if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
+  return readJson<T>(res);
 }
 
 // Image uploads go through FormData, not the JSON `request` helper, so the browser sets the
@@ -46,7 +54,7 @@ export async function uploadImageFile<T>(path: string, file: File): Promise<T> {
     const body = (await res.json().catch(() => ({}))) as { message?: string };
     throw new ApiError(body.message ?? `Upload failed with ${res.status}`);
   }
-  return (await res.json()) as T;
+  return readJson<T>(res);
 }
 
 export function createCrudApi<T, C, U>(endpoint: string) {

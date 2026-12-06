@@ -182,6 +182,36 @@ services:
 > the app, so prefer handing the connector a directly reachable address (a LAN or VPN IP) whenever you
 > can — it needs no infrastructure change at all.
 
+### Serving the app under a sub-path (e.g. `tailscale serve --set-path`)
+
+To share one hostname between several apps, serve this one under a path such as `/bookmarks`. Set
+`BASE_URL` to that path for **both** the image build and the running container. With Docker Compose
+one `.env` entry covers both:
+
+```sh
+# .env
+BASE_URL=/bookmarks
+GATEWAY_HOST_PORT=3001
+```
+
+```sh
+docker compose up -d --build
+tailscale serve --bg --set-path=/bookmarks http://127.0.0.1:3001
+```
+
+`BASE_URL` becomes Vite's `base`, so every asset in `index.html` loads from `/bookmarks/…`. It's also
+the TanStack Router `basepath`, the prefix for every `/api` request (including the `/api/…` image
+URLs the server returns), and the PWA scope / share target. It's baked into the client bundle, so
+changing it needs a rebuild. Leave it unset (or `/`) to serve the app at the root.
+
+The gateway takes the same `BASE_URL` at runtime and strips the prefix from any request that still
+carries it, so it works whether the proxy in front strips the mount path or not. `tailscale serve`
+strips it when the target has no path of its own (`http://127.0.0.1:3001`, not
+`http://127.0.0.1:3001/bookmarks`); Caddy's `handle_path` strips it too, and `handle` doesn't.
+
+If you use the browser extension, enter the full app URL including the path
+(`https://<host>.ts.net/bookmarks`) as its server URL. **Settings → Extension** shows the exact value.
+
 ## Deploy to Coolify
 
 eeSimple Bookmarks is built to self-deploy. In production a single Docker image (the repo-root `Dockerfile`)

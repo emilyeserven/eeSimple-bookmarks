@@ -21,9 +21,14 @@ services:
       args:
         # Set to 0 for a faster image build that skips Storybook (/storybook 404s for that build).
         BUILD_STORYBOOK: ${BUILD_STORYBOOK:-1}
+        # Sub-path to serve the app under (e.g. /bookmarks); keep in sync with BASE_URL below.
+        BASE_URL: ${BASE_URL:-/}
     ports:
       - "${GATEWAY_HOST_PORT:-3000}:3000"
     environment:
+      # Sub-path the app is served under (e.g. /bookmarks behind `tailscale serve --set-path`).
+      # Must match the BASE_URL build arg above; `/` serves it at the root.
+      - BASE_URL=${BASE_URL:-/}
       - DATABASE_URL=postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-password}@db:5432/${POSTGRES_DB:-bookmarks}
       # Set to true/1 to expose the Swagger docs at /docs and Storybook at /storybook.
       - DOCS_ENABLED=${DOCS_ENABLED:-}

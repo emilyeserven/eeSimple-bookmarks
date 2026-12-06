@@ -53,7 +53,11 @@ FROM build-types AS build-client
 COPY packages/extension ./packages/extension/
 RUN pnpm --filter @eesimple/extension build
 COPY packages/client ./packages/client/
-RUN pnpm --filter @eesimple/client build
+# Sub-path the client is built for (e.g. `/bookmarks` behind `tailscale serve --set-path`); `/` serves
+# it at the root. Baked into the asset URLs, so changing it needs a rebuild. Pass the same value to
+# the container at runtime as the BASE_URL env var (see packages/gateway/server.js).
+ARG BASE_URL=/
+RUN BASE_URL="$BASE_URL" pnpm --filter @eesimple/client build
 
 # Storybook is an optional /storybook artifact, gated at runtime on DOCS_ENABLED (see server.js,
 # which also tolerates it being absent). Set the BUILD_STORYBOOK build arg to 0 to skip the build

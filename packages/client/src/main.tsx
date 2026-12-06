@@ -10,6 +10,7 @@ import { I18nextProvider } from "react-i18next";
 import { FallbackDisplayLanguageProvider } from "./hooks/FallbackDisplayLanguageProvider";
 import { SecondaryDisplayLanguageProvider } from "./hooks/SecondaryDisplayLanguageProvider";
 import i18n from "./i18n";
+import { BASE_PATH_NO_SLASH } from "./lib/basePath";
 import { initPwa } from "./lib/pwa";
 import { queryClient } from "./lib/queryClient";
 import { watchTheme } from "./lib/theme";
@@ -34,6 +35,9 @@ initPwa();
 
 const router = createRouter({
   routeTree,
+  // Serve every route under the build's base path (`BASE_URL`, e.g. `/bookmarks/`); `/` at the root.
+  // The router strips it from `location.pathname` and adds it back to every `<Link>` href.
+  basepath: BASE_PATH_NO_SLASH || "/",
   context: {
     queryClient,
   },

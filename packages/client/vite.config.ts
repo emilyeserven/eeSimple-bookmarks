@@ -50,6 +50,19 @@ if (mockedFiles.length + nodeFastFiles.length + domFastFiles.length !== allTestF
   throw new Error("Test partition lost files — fix the classifier in vite.config.ts");
 }
 
+// --- The sub-path the app is served under (`BASE_URL`). ---
+// Set `BASE_URL=/bookmarks` (or `/bookmarks/`) at build time to serve the app from a sub-path, e.g.
+// behind `tailscale serve --set-path=/bookmarks`. Normalized to Vite's form — leading and trailing
+// slash, `/` when unset — and read in the app as `import.meta.env.BASE_URL` (see src/lib/basePath.ts),
+// which feeds the router basepath and every `/api` URL. The production gateway takes the same
+// variable at runtime (packages/gateway/server.js).
+function normalizeBase(raw: string | undefined): string {
+  const trimmed = (raw ?? "").trim().replace(/^\/+|\/+$/g, "");
+  return trimmed ? `/${trimmed}/` : "/";
+}
+const base = normalizeBase(process.env.BASE_URL);
+const escapedBase = base.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 // --- The browser extension download (`/extension/eesimple-extension.zip`). ---
 // Built by `packages/extension` (`wxt build && wxt zip`, which runs before this package in the root
 // build and the Dockerfile). Served from its build output in dev and copied into `dist/` on build, so
@@ -70,7 +83,7 @@ function extensionZip(): Plugin {
       isBuild = config.command === "build" && !process.env.VITEST;
     },
     configureServer(server) {
-      server.middlewares.use(EXTENSION_ZIP_URL, (_req, res, next) => {
+      server.middlewares.use(`${base}${EXTENSION_ZIP_URL.slice(1)}`, (_req, res, next) => {
         if (!existsSync(extensionZipSource)) return next();
         res.setHeader("Content-Type", "application/zip");
         createReadStream(extensionZipSource).pipe(res);
@@ -92,6 +105,7 @@ function extensionZip(): Plugin {
 }
 
 export default defineConfig({
+  base,
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
@@ -122,18 +136,19 @@ export default defineConfig({
         // if the icon libraries grow further.
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         // SPA navigation fallback, but never shadow the gateway's API/docs/storybook routes.
-        navigateFallback: "/index.html",
-        navigateFallbackDenylist: [/^\/api/, /^\/docs/, /^\/storybook/],
+        navigateFallback: `${base}index.html`,
+        navigateFallbackDenylist: [new RegExp(`^${escapedBase}(api|docs|storybook)`)],
         // Layer our share-target POST handler onto the generated SW. The `?v=` is part of the
         // generated sw.js bytes, so bumping it forces the SW (and the re-imported script) to
         // update — editing share-target-sw.js alone would otherwise be missed. Bump on change.
-        importScripts: ["/share-target-sw.js?v=2"],
+        importScripts: [`${base}share-target-sw.js?v=3`],
       },
       manifest: {
         name: "eeSimple Bookmarks",
         short_name: "Bookmarks",
         description: "Save and organize bookmarks.",
-        start_url: "/",
+        start_url: base,
+        scope: base,
         display: "standalone",
         background_color: "#0f172a",
         theme_color: "#0f172a",
@@ -163,7 +178,7 @@ export default defineConfig({
         // bookmarklet still GETs `/quick-add?url=…`, which the React route handles as before —
         // the SW only claims the POST, so the two consumers no longer collide.)
         share_target: {
-          action: "/quick-add",
+          action: `${base}quick-add`,
           method: "POST",
           enctype: "multipart/form-data",
           params: {
@@ -178,7 +193,11 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      "/api": "http://localhost:3001",
+      // The middleware only knows `/api`, so drop the base path on the way through.
+      [`${base}api`]: {
+        target: "http://localhost:3001",
+        rewrite: path => path.slice(base.length - 1),
+      },
     },
   },
   test: {
