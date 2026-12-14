@@ -151,6 +151,8 @@ export interface EntityTreeListingConfig<N extends { id: string;
   useBulkDelete: () => UseMutationResult<BulkDeleteResult[], Error, string[]>;
   /** Singular/plural noun for the bulk-delete confirm copy, e.g. `["tag", "tags"]`. */
   noun: [string, string];
+  /** Optional extra sentence for the bulk-delete confirm (e.g. what happens to children). */
+  deleteNote?: string;
   /**
    * Replaces the default `TaxonomyBulkBar` (delete-only) with custom bulk-action content — the tree
    * mirror of the flat config's slot (e.g. Tags' "Move to parent…" + delete). `TreeListingScaffold`

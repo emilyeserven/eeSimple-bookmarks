@@ -12,6 +12,8 @@ interface TaxonomyBulkBarProps {
   bulkDelete: UseMutationResult<BulkDeleteResult[], Error, string[]>;
   /** Singular/plural noun for the confirm copy, e.g. ["website", "websites"]. */
   noun: [string, string];
+  /** Optional extra sentence for the delete confirm (e.g. what happens to children). */
+  deleteNote?: string;
 }
 
 /** Drop-in bulk-delete bar for a taxonomy listing: pairs the shared action bar with a delete action. */
@@ -20,6 +22,7 @@ export function TaxonomyBulkBar({
   totalSelectable,
   bulkDelete,
   noun,
+  deleteNote,
 }: TaxonomyBulkBarProps) {
   return (
     <BulkActionBar
@@ -33,6 +36,7 @@ export function TaxonomyBulkBar({
         ids={selection.selectedIds}
         bulkDelete={bulkDelete}
         noun={noun}
+        deleteNote={deleteNote}
         onDone={selection.clear}
       />
     </BulkActionBar>

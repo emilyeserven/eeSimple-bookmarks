@@ -5,6 +5,7 @@ import {
   buildLocationTree,
   collectLocationSubtreeIds,
   computeLocationBookmarkCounts,
+  findReparentNameClashes,
   locationInputToPatch,
   matchLocationIdsByTitle,
   wouldCreateLocationCycle,
@@ -250,4 +251,23 @@ test("locationInputToPatch omits undefined fields and never includes slug", () =
 
 test("locationInputToPatch returns an empty patch for an empty input", () => {
   assert.deepEqual(locationInputToPatch({}), {});
+});
+
+test("findReparentNameClashes reports children whose names a new sibling already uses", () => {
+  const children = [{
+    name: "Saga",
+  }, {
+    name: "Karatsu",
+  }];
+  assert.deepEqual(findReparentNameClashes(children, [{
+    name: "Fukuoka",
+  }, {
+    name: "Karatsu",
+  }]), ["Karatsu"]);
+  assert.deepEqual(findReparentNameClashes(children, [{
+    name: "Fukuoka",
+  }]), []);
+  assert.deepEqual(findReparentNameClashes([], [{
+    name: "Saga",
+  }]), []);
 });

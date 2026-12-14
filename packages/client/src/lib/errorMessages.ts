@@ -37,6 +37,10 @@ const ERROR_CODE_MESSAGES: Record<string, Translator> = {
   duplicateChannelKey: () => i18n.t("A channel with this URL already exists"),
   builtInImmutable: () => i18n.t("Built-in items can't be modified or deleted"),
   cycle: () => i18n.t("Cannot move an item under itself or one of its descendants"),
+  locationReparentNameClash: p =>
+    i18n.t("Can't delete this location: its parent already has a child named {{names}}", {
+      names: p?.names ?? "",
+    }),
   invalidReassignTarget: () => i18n.t("Invalid reassignment target"),
   storageUnconfigured: () => i18n.t("Image storage is not configured"),
   noFileUploaded: () => i18n.t("No file uploaded"),

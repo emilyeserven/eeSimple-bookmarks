@@ -31,13 +31,14 @@ interface Props<E extends { id: string }> {
  * place of the plain button; otherwise the button fires `del.run`.
  */
 function DangerZone({
-  del, entityId, entityName, onDeleted, affordance,
+  del, entityId, entityName, onDeleted, affordance, note,
 }: {
   del: WorkbenchDelete;
   entityId: string;
   entityName: string;
   onDeleted: () => void;
   affordance?: ReactNode;
+  note?: string | null;
 }) {
   const {
     t,
@@ -49,6 +50,7 @@ function DangerZone({
         {t("Deleting {{entityName}} is permanent and cannot be undone.", {
           entityName,
         })}
+        {note ? ` ${note}` : ""}
       </p>
       <div className="mt-3">
         {affordance ?? (
@@ -127,6 +129,7 @@ export function WorkbenchRouteTab<E extends { id: string }>({
                 del={del}
                 entityId={resolved.id}
                 entityName={workbench.name(resolved)}
+                note={workbench.deleteNote?.(resolved)}
                 onDeleted={() => void navigate({
                   to: listingPath,
                 })}

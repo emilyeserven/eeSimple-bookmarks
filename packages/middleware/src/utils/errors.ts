@@ -27,6 +27,8 @@ export type ErrorCode
     | "builtInImmutable"
     | "validation"
     | "cycle"
+    // Deleting a location would move a child next to a same-named sibling (409).
+    | "locationReparentNameClash"
     | "invalidReassignTarget"
     | "storageUnconfigured"
     | "noFileUploaded"

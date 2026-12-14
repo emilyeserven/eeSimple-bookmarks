@@ -1120,8 +1120,10 @@ export const locations = pgTable("locations", {
   // table prompts `push` even with a default (see CLAUDE.md → Database schema changes).
   hiddenOnMainMap: boolean("hidden_on_main_map"),
   sortOrder: integer("sort_order").notNull().default(0),
+  // `set null`, not `cascade`: deleting a location must never take its descendants with it.
+  // `deleteLocation` reparents the direct children to the grandparent first; this is the safety net.
   parentId: uuid("parent_id").references((): AnyPgColumn => locations.id, {
-    onDelete: "cascade",
+    onDelete: "set null",
   }),
   // User-starred favorite; surfaced in the sidebar flyout.
   isFavorite: boolean("is_favorite").notNull().default(false),

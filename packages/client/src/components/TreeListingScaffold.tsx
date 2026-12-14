@@ -69,6 +69,7 @@ export function TreeListingScaffold<N extends { id: string;
             totalSelectable={deletableIds.length}
             bulkDelete={bulkDelete}
             noun={config.noun}
+            deleteNote={config.deleteNote}
           />
         )}
 
