@@ -244,7 +244,9 @@ describe("buildLayersDebug", () => {
       visibleIds: new Set(["city"]),
       disabledIds: new Set(),
       populatedIds: new Set(["city"]),
+      hiddenPlaceTypes: new Set(["town"]),
     });
+    expect(layers.hiddenPlaceTypes).toEqual(["town"]);
     expect(layers.groups[0]).toMatchObject({
       id: "city",
       color: "#2563eb",

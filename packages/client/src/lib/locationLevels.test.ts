@@ -3,7 +3,15 @@ import type { PlaceTypeLevelGroup } from "@eesimple/types";
 
 import { describe, expect, it } from "vitest";
 
-import { computePopulatedLevelGroupIds, computeVisibleLevelGroupIds, findAnchorGroup, placeTypeChoices, resolveVisibleLevelGroupIds } from "./locationLevels";
+import {
+  applyHiddenPlaceTypes,
+  computeGroupPlaceTypeKeys,
+  computePopulatedLevelGroupIds,
+  computeVisibleLevelGroupIds,
+  findAnchorGroup,
+  placeTypeChoices,
+  resolveVisibleLevelGroupIds,
+} from "./locationLevels";
 
 function group(overrides: Partial<PlaceTypeLevelGroup> & Pick<PlaceTypeLevelGroup, "id">): PlaceTypeLevelGroup {
   return {
@@ -495,5 +503,87 @@ describe("placeTypeChoices", () => {
       value: "state_district",
       label: "State District",
     }]);
+  });
+});
+
+describe("computeGroupPlaceTypeKeys", () => {
+  const placeGroups = [
+    group({
+      id: "locality",
+      placeTypes: ["city", "town"],
+      sortOrder: 1,
+    }),
+    group({
+      id: "place",
+      placeTypes: ["temple", "shrine", "hotel", "city"],
+      sortOrder: 2,
+    }),
+  ];
+
+  it("groups the plotted place types under their level, label-sorted", () => {
+    const byGroup = computeGroupPlaceTypeKeys(placeGroups, [
+      {
+        placeType: "Temple",
+      },
+      {
+        placeType: "shrine",
+      },
+      {
+        placeType: "temple",
+      },
+      {
+        placeType: "town",
+      },
+    ]);
+    expect(byGroup.get("place")).toEqual(["shrine", "temple"]);
+    expect(byGroup.get("locality")).toEqual(["town"]);
+  });
+
+  it("assigns a key in several groups to the lowest sortOrder and skips unplotted/unassigned types", () => {
+    const byGroup = computeGroupPlaceTypeKeys(placeGroups, [
+      {
+        placeType: "city",
+      },
+      {
+        placeType: "museum",
+      },
+      {
+        placeType: null,
+      },
+    ]);
+    expect(byGroup.get("locality")).toEqual(["city"]);
+    expect(byGroup.has("place")).toBe(false);
+  });
+});
+
+describe("applyHiddenPlaceTypes", () => {
+  const config = {
+    temple: {
+      displayMode: "pin" as const,
+      visible: true,
+      sortOrder: 2,
+      color: "#ff0000",
+    },
+    shrine: {
+      displayMode: "pin" as const,
+      visible: true,
+      sortOrder: 2,
+    },
+  };
+
+  it("returns the config unchanged when nothing is hidden", () => {
+    expect(applyHiddenPlaceTypes(config, new Set())).toBe(config);
+  });
+
+  it("marks hidden keys invisible and keeps their other settings", () => {
+    const next = applyHiddenPlaceTypes(config, new Set(["shrine", "hotel"]));
+    expect(next.temple).toEqual(config.temple);
+    expect(next.shrine).toEqual({
+      displayMode: "pin",
+      visible: false,
+      sortOrder: 2,
+    });
+    expect(next.hotel.visible).toBe(false);
+    expect(config.shrine.visible).toBe(true);
   });
 });

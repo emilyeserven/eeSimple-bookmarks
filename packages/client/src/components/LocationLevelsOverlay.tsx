@@ -3,7 +3,7 @@ import type { AncestorChildrenScopeControls, LevelsControls, MapFilterControls }
 import { Layers, MapPin, Shapes } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { LevelGroupGlyph, LevelsFooter } from "./locationLevelsShared";
+import { LevelGroupGlyph, LevelPlaceTypeFilter, LevelsFooter } from "./locationLevelsShared";
 import { useLocationLevels } from "../hooks/useLocationLevels";
 
 import { Button } from "@/components/ui/button";
@@ -61,52 +61,57 @@ export function LocationLevelsOverlay({
         : (
           <ul className="space-y-2">
             {groups.map(group => (
-              <li
-                key={group.id}
-                className="flex items-center justify-between gap-3"
-              >
-                <div className="flex items-center gap-2">
-                  <Checkbox
-                    id={`level-${group.id}`}
-                    checked={controls.visibleIds.has(group.id)}
-                    disabled={controls.disabledIds.has(group.id)}
-                    onCheckedChange={checked => controls.onToggleVisible(group.id, checked === true)}
-                  />
-                  <LevelGroupGlyph group={group} />
-                  <Label
-                    htmlFor={`level-${group.id}`}
-                    className="cursor-pointer"
+              <li key={group.id}>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <Checkbox
+                      id={`level-${group.id}`}
+                      checked={controls.visibleIds.has(group.id)}
+                      disabled={controls.disabledIds.has(group.id)}
+                      onCheckedChange={checked => controls.onToggleVisible(group.id, checked === true)}
+                    />
+                    <LevelGroupGlyph group={group} />
+                    <Label
+                      htmlFor={`level-${group.id}`}
+                      className="cursor-pointer"
+                    >
+                      {group.name || t("Level")}
+                    </Label>
+                  </div>
+                  <ToggleGroup
+                    type="single"
+                    size="sm"
+                    variant="outline"
+                    value={group.displayMode}
+                    onValueChange={(value) => {
+                      if (value === "pin" || value === "area") {
+                        setGroupDisplayMode(group.id, value);
+                      }
+                    }}
+                    aria-label={t("{{name}} display mode", {
+                      name: group.name || t("Level"),
+                    })}
                   >
-                    {group.name || t("Level")}
-                  </Label>
+                    <ToggleGroupItem
+                      value="pin"
+                      aria-label={t("Pin")}
+                    >
+                      <MapPin className="size-4" />
+                    </ToggleGroupItem>
+                    <ToggleGroupItem
+                      value="area"
+                      aria-label={t("Area")}
+                    >
+                      <Shapes className="size-4" />
+                    </ToggleGroupItem>
+                  </ToggleGroup>
                 </div>
-                <ToggleGroup
-                  type="single"
-                  size="sm"
-                  variant="outline"
-                  value={group.displayMode}
-                  onValueChange={(value) => {
-                    if (value === "pin" || value === "area") {
-                      setGroupDisplayMode(group.id, value);
-                    }
-                  }}
-                  aria-label={t("{{name}} display mode", {
-                    name: group.name || t("Level"),
-                  })}
-                >
-                  <ToggleGroupItem
-                    value="pin"
-                    aria-label={t("Pin")}
-                  >
-                    <MapPin className="size-4" />
-                  </ToggleGroupItem>
-                  <ToggleGroupItem
-                    value="area"
-                    aria-label={t("Area")}
-                  >
-                    <Shapes className="size-4" />
-                  </ToggleGroupItem>
-                </ToggleGroup>
+                <LevelPlaceTypeFilter
+                  groupId={group.id}
+                  groupName={group.name || t("Level")}
+                  placeTypes={controls.placeTypes}
+                  levelVisible={controls.visibleIds.has(group.id)}
+                />
               </li>
             ))}
           </ul>

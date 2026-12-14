@@ -3,7 +3,7 @@ import type { AncestorChildrenScopeControls, LevelsControls, MapFilterControls }
 import { ChevronDown, MapPin, Settings, Shapes } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { LevelGroupGlyph, LevelsFooter } from "./locationLevelsShared";
+import { LevelGroupGlyph, LevelPlaceTypeFilter, LevelsFooter } from "./locationLevelsShared";
 import { useLocationLevels } from "../hooks/useLocationLevels";
 import { useUiStore } from "../stores/uiStore";
 
@@ -175,23 +175,29 @@ export function LocationLevelsMapPanel({
               : (
                 <ul className="space-y-1.5">
                   {groups.map(group => (
-                    <li
-                      key={group.id}
-                      className="flex items-center gap-2"
-                    >
-                      <Checkbox
-                        id={`map-level-${group.id}`}
-                        checked={controls.visibleIds.has(group.id)}
-                        disabled={controls.disabledIds.has(group.id)}
-                        onCheckedChange={checked => controls.onToggleVisible(group.id, checked === true)}
+                    <li key={group.id}>
+                      <div className="flex items-center gap-2">
+                        <Checkbox
+                          id={`map-level-${group.id}`}
+                          checked={controls.visibleIds.has(group.id)}
+                          disabled={controls.disabledIds.has(group.id)}
+                          onCheckedChange={checked => controls.onToggleVisible(group.id, checked === true)}
+                        />
+                        <LevelGroupGlyph group={group} />
+                        <Label
+                          htmlFor={`map-level-${group.id}`}
+                          className="cursor-pointer text-xs"
+                        >
+                          {group.name || t("Level")}
+                        </Label>
+                      </div>
+                      <LevelPlaceTypeFilter
+                        groupId={group.id}
+                        groupName={group.name || t("Level")}
+                        placeTypes={controls.placeTypes}
+                        levelVisible={controls.visibleIds.has(group.id)}
+                        compact
                       />
-                      <LevelGroupGlyph group={group} />
-                      <Label
-                        htmlFor={`map-level-${group.id}`}
-                        className="cursor-pointer text-xs"
-                      >
-                        {group.name || t("Level")}
-                      </Label>
                     </li>
                   ))}
                 </ul>
