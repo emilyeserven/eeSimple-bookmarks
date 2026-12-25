@@ -1,6 +1,7 @@
 import type {
   Person,
   AutofillRule,
+  BookCopy,
   Bookmark,
   BookmarkImage,
   Category,
@@ -328,6 +329,23 @@ export function makeGenreMood(overrides: Partial<GenreMood> = {}): GenreMood {
     createdAt: NOW,
     bookmarkCount: 0,
     ownBookmarkCount: 0,
+    ...overrides,
+  };
+}
+
+/** A fully-populated owned `BookCopy` (a Kindle copy by default). */
+export function makeBookCopy(overrides: Partial<BookCopy> = {}): BookCopy {
+  return {
+    id: "copy",
+    bookmarkId: "b1",
+    format: "kindle",
+    store: "amazon.co.jp",
+    asin: "B0ABC12345",
+    isbn: null,
+    url: "https://read.amazon.co.jp/?asin=B0ABC12345",
+    acquiredAt: null,
+    note: null,
+    createdAt: NOW,
     ...overrides,
   };
 }

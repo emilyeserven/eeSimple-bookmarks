@@ -11,7 +11,14 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
         "type": "string"
       },
       "source": {
-        "$ref": "#/components/schemas/ImportSource"
+        "type": "string",
+        "enum": [
+          "paste",
+          "url",
+          "upload",
+          "extension",
+          "kindle"
+        ]
       },
       "sourceLabel": {
         "type": "string",
@@ -930,6 +937,72 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "destinationConfigured"
     ],
     "description": "Live backup state from `GET /api/backups/status`."
+  },
+  "BookCopy": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "bookmarkId": {
+        "type": "string"
+      },
+      "format": {
+        "type": "string",
+        "enum": [
+          "kindle",
+          "audible",
+          "print",
+          "ebook",
+          "audiobook",
+          "other"
+        ]
+      },
+      "store": {
+        "type": "string",
+        "nullable": true,
+        "description": "Free-text store or source, e.g. \"amazon.co.jp\", \"Kobo\", \"Kinokuniya\"."
+      },
+      "asin": {
+        "type": "string",
+        "nullable": true,
+        "description": "Amazon/Audible ASIN, when known."
+      },
+      "isbn": {
+        "type": "string",
+        "nullable": true
+      },
+      "url": {
+        "type": "string",
+        "nullable": true,
+        "description": "Where to open this copy, e.g. the Kindle web-reader link."
+      },
+      "acquiredAt": {
+        "type": "string",
+        "nullable": true,
+        "description": "ISO timestamp the copy was acquired, when known."
+      },
+      "note": {
+        "type": "string",
+        "nullable": true
+      },
+      "createdAt": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "bookmarkId",
+      "format",
+      "store",
+      "asin",
+      "isbn",
+      "url",
+      "acquiredAt",
+      "note",
+      "createdAt"
+    ],
+    "description": "One owned copy of the work a bookmark represents."
   },
   "Bookmark": {
     "type": "object",
@@ -7864,7 +7937,14 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
         "type": "string"
       },
       "source": {
-        "$ref": "#/components/schemas/ImportSource"
+        "type": "string",
+        "enum": [
+          "paste",
+          "url",
+          "upload",
+          "extension",
+          "kindle"
+        ]
       },
       "title": {
         "type": "string",
@@ -8179,16 +8259,6 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     ],
     "description": "The action an import rule fires when its conditions match a candidate URL."
   },
-  "ImportSource": {
-    "type": "string",
-    "enum": [
-      "paste",
-      "url",
-      "upload",
-      "extension"
-    ],
-    "description": "Which ingest source produced an import."
-  },
   "ImportStatus": {
     "type": "string",
     "enum": [
@@ -8206,7 +8276,14 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
         "type": "string"
       },
       "source": {
-        "$ref": "#/components/schemas/ImportSource"
+        "type": "string",
+        "enum": [
+          "paste",
+          "url",
+          "upload",
+          "extension",
+          "kindle"
+        ]
       },
       "title": {
         "type": "string",
@@ -8344,10 +8421,13 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
     "type": "object",
     "properties": {
       "importSource": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/ImportSource"
-          }
+        "type": "string",
+        "enum": [
+          "paste",
+          "url",
+          "upload",
+          "extension",
+          "kindle"
         ],
         "description": "The import event's ingest source (\"paste\" | \"url\" | \"upload\")."
       },
@@ -8684,6 +8764,40 @@ export const docSchemas: Record<string, Record<string, unknown>> = {
       "pages"
     ],
     "description": "Response of `GET /api/kavita/toc?seriesId=` — the linked book's table of contents, in document\norder with the top two outline levels flattened. `entries` is empty when the book has no ToC."
+  },
+  "KindleSyncResult": {
+    "type": "object",
+    "properties": {
+      "importId": {
+        "type": "string",
+        "nullable": true,
+        "description": "The import that holds this sync's queued books, or `null` when none were queued yet."
+      },
+      "existing": {
+        "type": "number",
+        "description": "Books that already had a Kindle copy."
+      },
+      "attached": {
+        "type": "number",
+        "description": "Books matched to an existing bookmark, which got a Kindle copy attached."
+      },
+      "queued": {
+        "type": "number",
+        "description": "New books staged in the Inbox for review."
+      },
+      "skipped": {
+        "type": "number",
+        "description": "Books already waiting in the Inbox, or with an unusable ASIN."
+      }
+    },
+    "required": [
+      "importId",
+      "existing",
+      "attached",
+      "queued",
+      "skipped"
+    ],
+    "description": "`POST /api/kindle/sync` response."
   },
   "LabeledWebsite": {
     "type": "object",

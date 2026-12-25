@@ -701,6 +701,27 @@ const migrations: RuntimeMigration[] = [
     name: "drop legacy app_settings.sidebar_open_modifier",
     run: db => db.execute(sql`ALTER TABLE "app_settings" DROP COLUMN IF EXISTS "sidebar_open_modifier"`),
   },
+  {
+    // `bookmark_copies` (owned Kindle/Audible/print copies of a book bookmark) is a brand-new table.
+    // Same push new-table silent-skip trap as `entity_layouts` above — pre-create it here so push's
+    // diff for it stays empty. Idempotent (`IF NOT EXISTS`). `bookmark_id` is a plain uuid here (no
+    // FK, which push adds afterward) so the pre-create is self-contained.
+    name: "create bookmark_copies table",
+    run: db => db.execute(sql`
+      CREATE TABLE IF NOT EXISTS "bookmark_copies" (
+        "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+        "bookmark_id" uuid NOT NULL,
+        "format" text NOT NULL,
+        "store" text,
+        "asin" text,
+        "isbn" text,
+        "url" text,
+        "acquired_at" timestamp with time zone,
+        "note" text,
+        "created_at" timestamp with time zone DEFAULT now() NOT NULL
+      )
+    `),
+  },
 ];
 
 async function main(): Promise<void> {

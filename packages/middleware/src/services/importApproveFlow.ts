@@ -13,6 +13,7 @@ import { db } from "@/db";
 import { importItems, imports } from "@/db/schema";
 import { suggestAutofillForBookmark } from "@/services/autofill";
 import { checkBookmarkUrlDuplicate, createBookmark, DuplicateUrlError } from "@/services/bookmarks";
+import { storeKindleCoverForApprovedItem } from "@/services/kindleSync";
 import { approvalTitle, buildApprovalBookmarkInput, mergeApprovalPropertyValues, pickApprovalCategoryId } from "@/services/importApproval";
 import {
   getNewsletterCategoryId,
@@ -156,6 +157,8 @@ export async function approveImportItem(itemId: string, preFill?: InboxPreFillDe
       mergedDateTimeValues,
       categoryId,
     }));
+    // A Kindle-sync item carries the cover the (login-only) reader page can't expose to og:image.
+    await storeKindleCoverForApprovedItem(bookmark.id, item.url, item.imageUrl);
     await db
       .update(importItems)
       .set({
