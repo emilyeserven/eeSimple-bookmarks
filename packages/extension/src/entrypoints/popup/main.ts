@@ -1,9 +1,11 @@
+import { isKindleReaderUrl, parseKindleReaderUrl } from "@eesimple/types";
 import { browser } from "wxt/browser";
 
 import { hasServerAccess } from "../../lib/hostAccess";
 import { getServerUrl } from "../../lib/serverUrl";
 import { wireAddForm } from "../../popup/addForm";
 import { els, show } from "../../popup/dom";
+import { showKindleSync } from "../../popup/kindleSync";
 import { bootFillContext } from "../../popup/router";
 import { session } from "../../popup/session";
 import { showSetup, wireSetup } from "../../popup/setup";
@@ -27,6 +29,12 @@ async function start(serverUrl: string): Promise<void> {
     // No usable URL — the editable add form for manual entry.
     show("form");
     els.bmUrl.focus();
+    return;
+  }
+  // The Kindle web reader's library page offers the library sync; a single book's reader link
+  // still saves normally.
+  if (isKindleReaderUrl(url) && !parseKindleReaderUrl(url)) {
+    showKindleSync(() => void bootFillContext(url));
     return;
   }
   await bootFillContext(url);

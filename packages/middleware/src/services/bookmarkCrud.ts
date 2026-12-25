@@ -5,7 +5,9 @@ import type {
   UpdateBookmarkInput,
   UpdateBookmarkRelationshipsInput,
 } from "@eesimple/types";
+import { parseKindleReaderUrl } from "@eesimple/types";
 import { db } from "@/db";
+import { ensureKindleCopyFromUrl } from "@/services/bookCopies";
 import { deriveDetectedPrimaryNames, setEntityNames } from "@/services/entityNames";
 import { setLanguageUsages } from "@/services/languageUsages";
 import {
@@ -31,6 +33,7 @@ import { cleanupBookmarkEntityNames, cleanupBookmarkLanguageUsages, cleanupGenre
 import { DuplicateUrlError } from "@/services/bookmarkErrors";
 import { getBookmarkImageRow } from "@/services/bookmarkImages";
 import {
+  bookMediaTypeId,
   captureChannelAvatar,
   captureWebsiteFavicon,
   captureYouTubeThumbnail,
@@ -176,6 +179,10 @@ async function resolveCreateMediaTypeId(
   if (!mediaTypeId && siteData?.mediaTypeId) {
     mediaTypeId = siteData.mediaTypeId;
   }
+  // A Kindle web-reader link is a book: default to the built-in "Book" type.
+  if (!mediaTypeId && input.url && parseKindleReaderUrl(input.url)) {
+    mediaTypeId = await bookMediaTypeId();
+  }
   if (meta && !mediaTypeId) {
     const videoId = await videoMediaTypeId();
     if (videoId) {
@@ -301,6 +308,8 @@ export async function createBookmark(input: CreateBookmarkInput): Promise<Bookma
       });
     await linkTags(tx, row.id, mergedTagIds);
     await linkGenreMoods(tx, row.id, input.genreMoodIds, genreMoodsTaxonomyId);
+    // A Kindle reader link is recorded as the bookmark's Kindle copy (owned-copies list).
+    await ensureKindleCopyFromUrl(tx, row.id, input.url);
     await linkLocations(tx, row.id, mergedLocationIds, input.locationRelationByLocationId);
     if (input.blacklistedTagIds?.length) {
       await setBookmarkTagBlacklist(tx, row.id, input.blacklistedTagIds);

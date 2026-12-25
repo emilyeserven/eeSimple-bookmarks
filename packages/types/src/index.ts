@@ -26,6 +26,7 @@ export * from "./aiPromptBuilder.js";
 export * from "./autofillMerge.js";
 export * from "./backups.js";
 export * from "./amazon.js";
+export * from "./bookCopies.js";
 export * from "./bookmarkAddForm.js";
 export * from "./bookmarkContentKind.js";
 export * from "./bookmarkSearch.js";
@@ -1987,8 +1988,10 @@ export interface BulkDeleteResult {
 
 // --- Imports (ingest) ------------------------------------------------------------------------
 
+/** Which ingest sources can produce an import (`kindle` = the extension's Kindle library sync). */
+export const IMPORT_SOURCES = ["paste", "url", "upload", "extension", "kindle"] as const;
 /** Which ingest source produced an import. */
-export type ImportSource = "paste" | "url" | "upload" | "extension";
+export type ImportSource = typeof IMPORT_SOURCES[number];
 
 /**
  * Status of a single extracted candidate link as it moves through the Inbox review queue:

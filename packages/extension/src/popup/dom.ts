@@ -93,6 +93,12 @@ export const els = {
   prefillCreateBtn: button("prefillCreateBtn"),
   prefillDiscardBtn: button("prefillDiscardBtn"),
   prefillError: byId("prefillError"),
+  // Kindle library sync (on a read.amazon.<tld> page)
+  kindleSync: byId("kindleSync"),
+  kindleSyncBtn: button("kindleSyncBtn"),
+  kindleViewInboxBtn: button("kindleViewInboxBtn"),
+  kindleSavePageBtn: button("kindleSavePageBtn"),
+  kindleSyncStatus: byId("kindleSyncStatus"),
   // Auto-close countdown bar
   progress: byId("progress"),
   progressBar: byId("progressBar"),
@@ -108,6 +114,7 @@ const SCREENS = {
   review: els.fillReview,
   applied: els.fillApplied,
   selectorPrefill: els.selectorPrefill,
+  kindleSync: els.kindleSync,
 };
 
 export type Screen = keyof typeof SCREENS;

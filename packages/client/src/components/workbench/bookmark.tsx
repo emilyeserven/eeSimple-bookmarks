@@ -27,6 +27,7 @@ import {
 import { useBookmark } from "../../hooks/useBookmarks";
 import i18n from "../../i18n";
 import { BookmarkAiUpdateTab } from "../BookmarkAiUpdateTab";
+import { BookmarkCopiesEditor, BookmarkCopiesView } from "../BookmarkCopiesSection";
 import { BookmarkDetailDebug } from "../BookmarkDetailDebug";
 import { BookmarkGallery } from "../BookmarkGallery";
 import {
@@ -96,6 +97,7 @@ export type BookmarkFieldKey
     | "genreMoods"
     | "kavitaLink"
     | "plexLink"
+    | "copies"
     | "tagBlacklist"
     | "locationBlacklist"
     | "youtubeMetadata"
@@ -249,6 +251,16 @@ const bookmarkFields = {
     view: ({
       entity,
     }) => <BookmarkPlexDetailView bookmark={entity} />,
+  },
+  copies: {
+    key: "copies",
+    label: i18n.t("Owned copies"),
+    view: ({
+      entity,
+    }) => <BookmarkCopiesView bookmarkId={entity.id} />,
+    edit: ({
+      entity,
+    }) => <BookmarkCopiesEditor bookmarkId={entity.id} />,
   },
   tagBlacklist: {
     key: "tagBlacklist",
@@ -432,7 +444,7 @@ const BOOKMARK_DEFAULT_LAYOUT: EntityLayout = {
       sections: [
         {
           key: "general",
-          fields: ["name", "primaryLanguage", "names", "url", "secondaryUrl", "description", "category", "mediaType", "tags", "locationsBox", "channel", "people", "groups", "genreMoods", "kavitaLink", "plexLink", "favoriteSections"] satisfies BookmarkFieldKey[],
+          fields: ["name", "primaryLanguage", "names", "url", "secondaryUrl", "description", "category", "mediaType", "tags", "locationsBox", "channel", "people", "groups", "genreMoods", "kavitaLink", "plexLink", "copies", "favoriteSections"] satisfies BookmarkFieldKey[],
         },
         {
           key: "advanced",

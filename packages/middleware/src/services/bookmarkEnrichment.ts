@@ -18,6 +18,7 @@ import { isObjectStoreConfigured } from "@/utils/objectStore";
 
 /** Slug of the built-in "Video" media type, defaulted onto YouTube-video bookmarks. */
 const VIDEO_MEDIA_TYPE_SLUG = "video";
+const BOOK_MEDIA_TYPE_SLUG = "book";
 
 /** Tagged log line so the whole YouTube enrichment path is greppable in production. */
 export function ytLog(level: "info" | "warn", message: string, err?: unknown): void {
@@ -58,6 +59,12 @@ export function channelHintFrom(
 /** The built-in "Video" media type id, or `null` when it hasn't been seeded yet. */
 export async function videoMediaTypeId(): Promise<string | null> {
   const type = await getMediaTypeBySlug(VIDEO_MEDIA_TYPE_SLUG);
+  return type?.id ?? null;
+}
+
+/** The built-in "Book" media type id, or `null` if it has been renamed/removed. */
+export async function bookMediaTypeId(): Promise<string | null> {
+  const type = await getMediaTypeBySlug(BOOK_MEDIA_TYPE_SLUG);
   return type?.id ?? null;
 }
 

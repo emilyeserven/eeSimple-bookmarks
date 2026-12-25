@@ -48,6 +48,7 @@ import { invalidateBookmarkCache } from "@/services/bookmarkCache";
 import { MAX_BOOKMARK_IMAGES } from "@/services/bookmarkImages";
 import type { Tx } from "@/services/bookmarkWrites";
 import { recomputeCalculatedValues, recomputeDerivedProgress } from "@/services/bookmarkWrites";
+import { moveBookCopies } from "@/services/bookCopies";
 import { NotFoundError, ValidationError } from "@/utils/errors";
 
 /** The composite-PK join tables unioned by simple re-key, with the key columns that collide. */
@@ -302,6 +303,9 @@ export async function mergeBookmarks(input: MergeBookmarksInput): Promise<Bookma
         bookmarkId: survivorId,
       }).where(inArray(mediaObjects.objectKey, moved.map(image => image.objectKey)));
     }
+
+    // Owned copies (Kindle/Audible/print…) all belong to the one surviving work.
+    await moveBookCopies(tx, loserIds, survivorId);
 
     for (const table of VALUE_TABLES) {
       const rows = valueRowsByTable.get(table) ?? [];

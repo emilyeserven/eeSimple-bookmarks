@@ -106,3 +106,25 @@ configuration are explicitly opt-in (Tier 2, below).
   themselves (never the raw value on GET — only a `*ApiKeySet` boolean). Both are surfaced on the
   **Settings → Connectors** page (`components/ConnectorsSettings.tsx`,
   `components/ConnectorMetadataForms.tsx`).
+
+## Owned copies & the Kindle library sync
+
+A book bookmark represents the **work**; each format you own is a row in `bookmark_copies`
+(`BOOK_COPY_FORMATS`: kindle / audible / print / ebook / audiobook / other), so a Kindle copy and a
+paperback coexist on one bookmark. Copies are display-only (no filter reads them): writes never call
+`invalidateBookmarkCache()`, rows cascade with the bookmark, and `mergeBookmarks` moves them to the
+survivor (`moveBookCopies`). UI: the `copies` field in the bookmark workbench registry
+(`BookmarkCopiesSection.tsx`, per-field auto-save via `useFieldAutoSave`).
+
+There is **no official Kindle/Audible library API**, so the Kindle sync never stores an Amazon login:
+the extension popup, opened on a `read.amazon.<tld>` library page, injects
+`readKindleLibraryInPage` (`packages/extension/src/lib/kindle/kindleLibrary.ts`), which pages through
+the reader's own undocumented `kindle-library/search` endpoint with the user's session, then posts
+batches to `POST /api/kindle/sync` (`services/kindleSync.ts`). Each book is `existing` (some
+bookmark has a Kindle copy with that ASIN), `attached` (a bookmark with the same reader URL, or a
+Book-type bookmark with the same `bookTitleMatchKey`, gets a Kindle copy), `skipped` (already pending
+in the Inbox) or `queued` (staged as a pending item in one `kindle` import). On approval,
+`createBookmark` defaults a Kindle reader link to the "Book" media type and records the Kindle copy
+(`ensureKindleCopyFromUrl`), and the approve flow stores the synced cover from Amazon's image CDN
+(`storeKindleCoverForApprovedItem`) because the reader page needs a login and exposes no og:image.
+Audible has no sync yet: add copies by hand, or extend the sync with an Audible source.

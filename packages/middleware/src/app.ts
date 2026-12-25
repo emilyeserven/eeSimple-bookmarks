@@ -41,6 +41,7 @@ import { entityNameRoutes } from "@/routes/entityNames";
 import { mediaTypeRoutes } from "@/routes/mediaTypes";
 import { genreMoodRoutes } from "@/routes/genreMoods";
 import { genreMoodAssignmentRoutes } from "@/routes/genreMoodAssignments";
+import { bookCopyRoutes } from "@/routes/bookCopies";
 import { taxonomyRoutes } from "@/routes/taxonomies";
 import { taxonomyAssignmentRoutes } from "@/routes/taxonomyAssignments";
 import { locationRoutes } from "@/routes/locations";
@@ -284,6 +285,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   await app.register(importRoutes);
   await app.register(reelArchiveRoutes);
   await app.register(bookmarkRoutes);
+  await app.register(bookCopyRoutes);
   await app.register(tagRoutes);
   await app.register(websiteRoutes);
   await app.register(mediaTypeRoutes);

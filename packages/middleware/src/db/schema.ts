@@ -169,6 +169,37 @@ export const bookmarkImages = pgTable("bookmark_images", {
 ]);
 
 /**
+ * `bookmark_copies` — the owned copies of the work a bookmark represents (Kindle, Audible, print, an
+ * ebook from another store…), so one book bookmark holds every format you own. Display-only data (no
+ * filter or condition reads it), so writes never call `invalidateBookmarkCache()`. New table →
+ * pre-created in `migrate.ts` (the push new-table silent-skip trap).
+ */
+export const bookmarkCopies = pgTable("bookmark_copies", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  bookmarkId: uuid("bookmark_id").notNull().references(() => bookmarks.id, {
+    onDelete: "cascade",
+  }),
+  // A `BOOK_COPY_FORMATS` member ("kindle" | "audible" | "print" | …) — text so a new format needs no migration.
+  format: text("format").notNull(),
+  // Free-text store/source, e.g. "amazon.co.jp".
+  store: text("store"),
+  asin: text("asin"),
+  isbn: text("isbn"),
+  // Where to open this copy (e.g. the Kindle web-reader link).
+  url: text("url"),
+  acquiredAt: timestamp("acquired_at", {
+    withTimezone: true,
+  }),
+  note: text("note"),
+  createdAt: timestamp("created_at", {
+    withTimezone: true,
+  }).notNull().defaultNow(),
+}, table => [
+  index("bookmark_copies_bookmark_id_idx").on(table.bookmarkId),
+  index("bookmark_copies_asin_idx").on(table.asin),
+]);
+
+/**
  * `bookmark_screenshots` — 0..1 Browserless-captured screenshot per bookmark. Mirrors
  * `bookmark_images`: bytes live in object storage under `bookmarks/{id}-screenshot.webp`; this
  * table holds only metadata. Used as a fallback image when no `og:image` / upload image is set.
